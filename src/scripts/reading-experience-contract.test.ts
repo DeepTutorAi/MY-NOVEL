@@ -172,7 +172,7 @@ describe("shared reading experience contract", () => {
     // The author chose the split-face exchange picture for the goodbye (2026-10-14), in the farewell figure's frame.
     assert.match(
       mountain,
-      /ลาก่อนนะครับ คุณคาโอริ[\s\S]{0,600}tsukinomi-illustration--farewell[\s\S]{0,200}section-04-mountain-exchange\.webp/,
+      /ลาก่อนนะ คาโอริ[\s\S]{0,600}tsukinomi-illustration--farewell[\s\S]{0,200}section-04-mountain-exchange\.webp/,
     );
     // The pictures behind the gate are in the vault, never in the page; the thank-you is the last window.
     assert.doesNotMatch(tsukiExtra, /images\/train|images\/extra/);

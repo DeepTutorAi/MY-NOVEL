@@ -3,7 +3,7 @@
 // failed decrypt. This protects the deployed site only, since the chapters are in a public repo.
 
 /** The one switch. Set to false to open the novel: pages ship plain and the hub shows its usual card. */
-export const SEA_CLOSED = true;
+export const SEA_CLOSED = false;
 
 export const SEA_KEY_STORAGE = "sea:site-key";
 export const SEA_ATTEMPTS_KEY = "sea:gate-attempts";

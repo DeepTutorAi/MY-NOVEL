@@ -26,9 +26,11 @@
 * **Role in Macro Architecture**: 
   * In **Act 2**, her personal arc serves as a pivotal Side Route where the protagonist helps resolve her deep-seated trauma, establishing a profound **Quantum Entanglement (Quantum Anchor)**.
   * In **Act 4 (The Purge)**, she has no memory of `bb`, but when the protagonist collapses into total despair and apathy, she and the group seek him out. Upon hearing his impossible testimony, she applies her 150+ IQ systemic and structural pattern recognition to deduce the quantum mechanics behind the world's history rewrite, serving as the objective tactical sounding board for the True Route.
+  * **Planned Spin-Off Era (Middle School Year 3 / ม.3)**: A future character spin-off is planned around Kyōka in Middle School Year 3 (age ~14–15, with Ren around age 11–12), intentionally placed before High School so it does not conflict with her Stage 1 high school friend-group tragedy.
 * **MBTI & Intelligence**: **ISTP (Ti-Se-Ni-Fe)** | **IQ 150+**.
-* **Visual Signature (Linked to 8 Character Art References)**:
+* **Visual Signature (Linked to 8 Character Art References & Era Archive)**:
   * Long, glossy straight black hair with a distinctive long *ahoge* (cowlick strand) curving at the top; sharp, half-lidded, cool observant eyes; calm, unbothered posture.
+  * Archived art drafts grouped by era (Childhood, Middle School Year 3 Spin-Off, Sailor Uniform Student Drafts, and Adult 20+) are cataloged in [kyoka-visual-index.md](art/prompts/kyoka-visual-index.md).
   * **Ref 1 (Umbrella)**: Holding a black umbrella in the wind, gazing down with cool, piercing composure.
   * **Ref 2 (Teacup by the Window)**: Seated in a cardigan by a sunlit window and bookshelf (with a framed landscape photo on the shelf), resting her chin on her hand over a teacup.
   * **Ref 3 (Ren Character Sheet)**: Full turnaround and expressions for Ren (171 cm, Age 17 / High School Year 2).

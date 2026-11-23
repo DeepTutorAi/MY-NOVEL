@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { NOVELS, UPCOMING_NOVELS } from "../data/_novels";
+import { SEA_CLOSED } from "./sea/seal-core.mjs";
 
 const root = process.cwd();
 
@@ -29,12 +30,12 @@ describe("Fiction hub visual contract", () => {
     assert.match(manifest, /no author name or in-image text/);
   });
 
-  it("publishes every novel but Sea, and the locked card names no English title", () => {
+  it("matches the Sea lock flag on the hub and keeps the locked card free of English titles", () => {
     const novelCard = readProjectFile("src/components/_shared/NovelCard.astro");
 
     assert.deepEqual(
       NOVELS.filter((novel) => novel.status !== "เผยแพร่").map((novel) => novel.slug),
-      ["sea"],
+      SEA_CLOSED ? ["sea"] : [],
     );
     assert.match(novelCard, /useImage \? \(/);
     assert.doesNotMatch(novelCard, /<script/);

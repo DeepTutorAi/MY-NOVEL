@@ -1,3 +1,6 @@
+> **[SUPERSEDED DRAFT — v2.5 ARCHIVE ONLY]**  
+> Do not use this file as canon for drafting. The active knowledge base, voice matrix, vessel layout, and chapter outlines live in `src/plan/hizumi/` (heroine renamed to **Shiraishi Reika / ชิราอิชิ เรย์กะ**, core sinks with the hull rather than jettisoned, Day 3 death/blackout cadence, and updated Extra 1–3 order).
+
 # Hizumi (歪み) — Story Concept Specification
 > **Official Title**: Hizumi (歪み / ความบิดเบี้ยว)  
 > **Type**: Crossover Arc (*Tsukinomi* × *Kusabi*)  

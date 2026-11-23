@@ -9,6 +9,7 @@
 // and say so. It wears the attempt counters down on purpose, each in its own browser context.
 import puppeteer, { type Browser, type Page } from "puppeteer";
 import { DEV_ATTEMPTS_KEY, DEV_KEY_HINT } from "./dev-key-form";
+import { SEA_CLOSED } from "../sea/seal-core.mjs";
 
 const BASE = (() => {
   const raw = process.argv[2] ?? "http://localhost:4471/MY-NOVEL";
@@ -275,6 +276,31 @@ async function tryGate(page: Page, value: string): Promise<void> {
 }
 
 async function checkSea(browser: Browser): Promise<void> {
+  if (!SEA_CLOSED) {
+    await check("hub & sea: Sea is open on the hub and chapters load without a gate", async () => {
+      const { context, page } = await open(browser);
+      await visit(page, "/");
+      const cards = await page.$$eval("[data-novel-slug]", (nodes) =>
+        nodes.map((node) => ({ slug: (node as HTMLElement).dataset.novelSlug, locked: !!node.querySelector(".is-disabled"), text: node.textContent ?? "" })),
+      );
+      for (const card of cards) assert(!card.locked, `${card.slug} should not be locked`);
+      const sea = cards.find((card) => card.slug === "sea");
+      assert(sea?.text.includes("เข้าสู่เรื่อง"), "the Sea card should link directly into the novel");
+      await page.click('[data-novel-slug="sea"] a');
+      await page.waitForSelector("body.sea-home-page", { timeout: 15_000 });
+      assert(page.url().includes("/sea/"), page.url());
+
+      const response = await page.goto(url("/sea/chapters/01/"), { waitUntil: "load" });
+      assert(response?.status() === 200, `/sea/chapters/01/ answered ${response?.status()}`);
+      const source = (await response?.text()) ?? "";
+      assert(!source.includes('id="sea-sealed"'), "open Sea chapter should not be sealed");
+      await page.waitForSelector(".sea-prose", { timeout: 15_000 });
+      assert(await page.$eval(".sea-prose", (node) => (node.textContent ?? "").length > 500), "no chapter text");
+      await context.close();
+    });
+    return;
+  }
+
   await check("hub: Sea says coming soon, leads to the gate, and the other novels stay open", async () => {
     const { context, page } = await open(browser);
     const response = await page.goto(url("/"), { waitUntil: "load" });
