@@ -1994,6 +1994,11 @@ body.hub-page {
     text-align: center;
   }
 
+  /* One pick button per phone screen: while the start panel offers one, the library heading does not. */
+  :root:not([data-hub-has-reading]) .hub-page:has(.resume-card[hidden]) .hub-library-head .hub-pick-btn {
+    display: none;
+  }
+
   .novel-card-title {
     font-size: 1.95rem;
     height: auto;

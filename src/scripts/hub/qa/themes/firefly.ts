@@ -50,7 +50,7 @@ export const mechanics: readonly MechanicRow[] = [
   {
     theme: "firefly",
     slot: "M6",
-    pointer: "scrolling moves the sky at 0.15 and the lamphu planes at 0.3 of the scroll, so the camera descends from the canopy past the trunks to the reeds; a mouse shifts the planes a few px",
+    pointer: "scrolling moves the sky at 0.15 and the lamphu planes at 0.3 of the scroll, so the camera descends from the canopy past the trunks to the river; a mouse shifts the planes a few px",
     touch: "scroll parallax only",
     keyboard: "scrolling by keyboard moves the planes the same way",
     still: "no parallax; the still is redrawn after the scroll settles",

@@ -38,10 +38,15 @@ jobs:
         run: pnpm build
         env:
           SEA_SITE_PASSWORD: ${{ secrets.SEA_SITE_PASSWORD }}
+          HIZUMI_SITE_PASSWORD: ${{ secrets.HIZUMI_SITE_PASSWORD }}
       - name: Check that no Sea text reached the site
         run: pnpm sea:verify-dist
         env:
           SEA_SITE_PASSWORD: ${{ secrets.SEA_SITE_PASSWORD }}
+      - name: Check that no Hizumi text reached the site
+        run: pnpm hizumi:verify-dist
+        env:
+          HIZUMI_SITE_PASSWORD: ${{ secrets.HIZUMI_SITE_PASSWORD }}
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact

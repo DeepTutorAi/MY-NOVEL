@@ -24,8 +24,13 @@ export interface Loom {
   layout(w: number, h: number, bx: number, bw: number, dpr: number, cards: readonly CardInfo[]): void;
   /** Where the weft is fed in from: the left ribbon's point beside the top beam, in window px. */
   feedFrom(x: number, y: number): void;
-  /** Sends the shuttle across, releasing a bead of this accent (hex) or gold. */
-  shuttle(accent: string | null, t: number): void;
+  /** Sends the shuttle across, releasing a bead of this accent (hex) or gold; `bead` false only lays weft. */
+  shuttle(accent: string | null, t: number, bead?: boolean): void;
+  /**
+   * Tonight's cloth: the share 0..1 of the rows the reading leaves free that the loom has woven
+   * from the falling light by itself, in pale silver-gold above the reader's own rows.
+   */
+  ambient(share: number): void;
   draw(g: CanvasRenderingContext2D, t: number, still: boolean): void;
   dispose(): void;
 }
@@ -49,6 +54,12 @@ export function createLoom(create: (w: number, h: number) => Surface, release: (
   /** Accent of a crossing the next draw starts, after the weave grew. */
   let pending: string | null = null;
   const beads: Bead[] = [];
+  /** Tonight's cloth above the reading rows: its row count, cached surface and the dpr it was painted at. */
+  let ambientShare = 0;
+  let ambientRows = 0;
+  let ambientCache: Surface | null = null;
+  let ambientKey = "";
+  let paintDpr = 1;
 
   const cross = (accent: string | null, t: number) => {
     shuttleRgb = accent ? tone(accent, 0.3, 1) : GOLD;
@@ -56,7 +67,44 @@ export function createLoom(create: (w: number, h: number) => Surface, release: (
   };
 
   const col = (i: number) => lerp(x0, x1, i / (LOOM_COLS - 1));
-  const weaveY = () => bottom - woven * cellH;
+  const weaveY = () => bottom - (woven + ambientRows) * cellH;
+
+  /** Tonight's cloth: a pale twill whose pattern turns every few rows, woven above the reading rows. */
+  const paintAmbient = () => {
+    const empty = LOOM_COLS - 2 * LOOM_EMPTY;
+    const free = Math.max(0, LOOM_ROWS - woven);
+    ambientRows = Math.round(clamp(ambientShare, 0, 1) * free);
+    const k = `${key}:${woven}:${ambientRows}`;
+    if (k === ambientKey || w <= 0) return;
+    ambientKey = k;
+    const bw = Math.ceil(w * paintDpr);
+    const bh = Math.ceil(h * paintDpr);
+    if (!ambientCache || ambientCache.canvas.width !== bw || ambientCache.canvas.height !== bh) {
+      if (ambientCache) release(ambientCache);
+      ambientCache = create(bw, bh);
+    }
+    const g = ambientCache.g;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, bw, bh);
+    g.setTransform(paintDpr, 0, 0, paintDpr, 0, 0);
+    const cw = (x1 - x0) / (LOOM_COLS - 1);
+    const pick = cellH / 3;
+    const ph = Math.max(1, pick * 0.55);
+    for (let r = 0; r < ambientRows; r++) {
+      const row = woven + r;
+      // The twill's diagonal reverses every four rows: a chevron that reads as cloth, not stripes.
+      const dir = Math.floor(row / 4) % 2 ? -1 : 1;
+      for (let p = 0; p < 3; p++) {
+        const y = bottom - (row + 1) * cellH + p * pick + pick * 0.2;
+        for (let c = 0; c < empty - 1; c++) {
+          const x = col(c);
+          const over = (((c * dir + row * 3 + p) % 4) + 4) % 4 < 2;
+          g.fillStyle = over ? "rgba(226,214,186,0.34)" : "rgba(170,160,140,0.08)";
+          g.fillRect(x - 0.3, y, cw + 0.6, over ? ph : ph * 0.5);
+        }
+      }
+    }
+  };
 
   const paint = (s: Surface, dpr: number, cards: readonly CardInfo[]) => {
     const g = s.g;
@@ -220,7 +268,9 @@ export function createLoom(create: (w: number, h: number) => Surface, release: (
         cache = create(w * dpr, h * dpr);
       }
       beads.length = 0;
+      paintDpr = dpr;
       paint(cache, dpr, cards);
+      ambientKey = "";
     },
 
     feedFrom(x, y) {
@@ -228,10 +278,15 @@ export function createLoom(create: (w: number, h: number) => Surface, release: (
       feedY = y;
     },
 
-    shuttle(accent, t) {
+    shuttle(accent, t, bead = true) {
       cross(accent, t);
+      if (!bead) return;
       if (beads.length >= BEAD_CAP) beads.shift();
       beads.push({ x: lerp(x0, x1, 0.15 + ((beads.length * 0.37) % 0.7)), rgb: shuttleRgb, at: t });
+    },
+
+    ambient(share) {
+      ambientShare = share;
     },
 
     draw(g, t, still) {
@@ -241,6 +296,8 @@ export function createLoom(create: (w: number, h: number) => Surface, release: (
         pending = null;
       }
       g.drawImage(cache.canvas, 0, 0, w, h);
+      paintAmbient();
+      if (ambientCache && ambientRows > 0) g.drawImage(ambientCache.canvas, 0, 0, w, h);
       const y = weaveY() - 2;
       // The weft fed in from the left ribbon as it falls past the loom.
       const fx = Number.isFinite(feedY) ? Math.min(feedX, x0 - 20) : 0;
@@ -314,7 +371,9 @@ export function createLoom(create: (w: number, h: number) => Surface, release: (
 
     dispose() {
       if (cache) release(cache);
+      if (ambientCache) release(ambientCache);
       cache = null;
+      ambientCache = null;
       beads.length = 0;
     },
   };

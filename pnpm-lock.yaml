@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/bai-jamjuree':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@fontsource/cormorant-garamond':
         specifier: ^5.2.11
         version: 5.2.11
@@ -23,6 +26,9 @@ importers:
       '@fontsource/noto-serif-jp':
         specifier: 5.2.8
         version: 5.2.8
+      '@fontsource/noto-serif-thai':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@fontsource/shippori-mincho-b1':
         specifier: 5.2.8
         version: 5.2.8
@@ -626,6 +632,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource/bai-jamjuree@5.3.0':
+    resolution: {integrity: sha512-8EfWN+tsuHC9HzPDa83J8Lj8P8XBITlCDCxBHCOPzO1opQC/xt4L3KCwFa98I6DB9YCFAxKi92t8q6HkW0JNaA==}
+
   '@fontsource/cormorant-garamond@5.2.11':
     resolution: {integrity: sha512-5JjpN023lhA5soijgVT0BdRGzmlijm402ppjccMd6h+vRE0mX2lJnE+41UPfnlidrkV9/rCo1mf58WZlHnB0CA==}
 
@@ -640,6 +649,9 @@ packages:
 
   '@fontsource/noto-serif-jp@5.2.8':
     resolution: {integrity: sha512-x+tGrrK+4t/hoHLxAl7Ry5nN8CVPermqz0fD7HtCXzBJSxzFKxNH9y+cuOD3gZW0tyKZ2CD7WvuAfHbISvjL5Q==}
+
+  '@fontsource/noto-serif-thai@5.3.0':
+    resolution: {integrity: sha512-BPE5PdY1NqA/aIvFhJz5Bgp/mL/ZS6eWJJXtpG+rlpK5sNXWcJilRBy2kdZfOZFamk5+r9lWFpq6cIRxWVMftQ==}
 
   '@fontsource/shippori-mincho-b1@5.2.8':
     resolution: {integrity: sha512-o1cB1SkgmEebPvrayqlewc9KZCI8dOwq6gxVDIL8JKGGCoiW2XSDfZIA2rPlQXofjeCQj4h+7y+/8gMtPqoR9g==}
@@ -2887,6 +2899,8 @@ snapshots:
   '@esbuild/win32-x64@0.28.0':
     optional: true
 
+  '@fontsource/bai-jamjuree@5.3.0': {}
+
   '@fontsource/cormorant-garamond@5.2.11': {}
 
   '@fontsource/crimson-pro@5.2.8': {}
@@ -2896,6 +2910,8 @@ snapshots:
   '@fontsource/jetbrains-mono@5.2.8': {}
 
   '@fontsource/noto-serif-jp@5.2.8': {}
+
+  '@fontsource/noto-serif-thai@5.3.0': {}
 
   '@fontsource/shippori-mincho-b1@5.2.8': {}
 

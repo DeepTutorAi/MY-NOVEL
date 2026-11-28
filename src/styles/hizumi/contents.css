@@ -1,0 +1,432 @@
+/* Contents: a naval architect's drawing of the Shinonome, then the list. */
+.hz-contents {
+  display: grid;
+  justify-items: center;
+  gap: 1.6rem;
+  padding: calc(var(--hz-topbar) + 36px) clamp(12px, 3vw, 32px) 96px;
+  background:
+    linear-gradient(rgba(169, 188, 203, 0.05) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(169, 188, 203, 0.05) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--hz-steel-950);
+  min-block-size: 100vh;
+  outline: none;
+}
+
+.hz-contents > * {
+  inline-size: min(100%, 64rem);
+}
+
+.hz-contents__head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.hz-contents__head .hz-kicker {
+  margin: 0;
+}
+
+.hz-contents__title {
+  margin: 0;
+  font-family: var(--hz-font-sign);
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 600;
+}
+
+.hz-contents__lead {
+  margin: 0;
+  max-inline-size: 40rem;
+  color: var(--hz-ink-dim);
+}
+
+/* ───────── the drawing ───────── */
+.hz-ga {
+  margin: 0;
+  padding: clamp(8px, 2vw, 20px);
+  border: 1px solid var(--hz-line);
+  background: color-mix(in srgb, var(--hz-steel-900) 92%, transparent);
+}
+
+.hz-ga svg {
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.hz-ga__label {
+  fill: var(--hz-ink-dim);
+  font-family: var(--hz-font-sign);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+
+.hz-ga__note {
+  fill: var(--hz-ink-dim);
+  font-family: var(--hz-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.hz-ga__deckname {
+  fill: var(--hz-glass);
+  font-family: var(--hz-font-mono);
+  font-size: 12px;
+}
+
+.hz-ga__horizon,
+.hz-ga__skyline,
+.hz-ga__line,
+.hz-ga__super,
+.hz-ga__hull,
+.hz-ga__deck,
+.hz-ga__frame,
+.hz-ga__boat {
+  fill: none;
+  stroke: var(--hz-glass);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.hz-ga__super {
+  fill: rgba(169, 188, 203, 0.03);
+}
+
+.hz-ga__hull {
+  stroke-width: 1.8;
+}
+
+.hz-ga__deck {
+  stroke-opacity: 0.55;
+}
+
+.hz-ga__skyline {
+  stroke-opacity: 0.55;
+}
+
+.hz-ga__frame {
+  stroke-opacity: 0.5;
+}
+
+.hz-ga__hatch {
+  stroke: rgba(169, 155, 255, 0.35);
+  stroke-width: 1;
+}
+
+.hz-ga__atrium {
+  stroke: rgba(169, 155, 255, 0.4);
+}
+
+.hz-ga__boat {
+  stroke: var(--hz-amber);
+  stroke-opacity: 0.7;
+}
+
+.hz-ga__link {
+  fill: none;
+  stroke: var(--hz-violet);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 6;
+  vector-effect: non-scaling-stroke;
+  animation: hz-link 2.6s linear infinite;
+}
+
+@keyframes hz-link {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.hz-ga__cut {
+  fill: none;
+  stroke: var(--hz-amber);
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.hz-ga.is-cut .hz-ga__link {
+  stroke-dasharray: 2 6 2 6 2 6 2 1000;
+  animation: none;
+  stroke-opacity: 0.5;
+}
+
+.hz-ga.is-cut .hz-ga__cut {
+  opacity: 1;
+}
+
+.hz-ga__water {
+  fill: none;
+  stroke: rgba(169, 155, 255, 0.55);
+  stroke-width: 1.2;
+}
+
+.hz-ga__flood {
+  fill: rgba(13, 26, 42, 0.55);
+  transition: transform 1.6s var(--hz-ease);
+}
+
+.hz-ga.is-flooded .hz-ga__flood {
+  fill: rgba(13, 26, 42, 0.78);
+  transform: translateY(-50px);
+}
+
+.hz-ga__mark circle {
+  fill: var(--hz-steel-800);
+  stroke: var(--hz-violet);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transition: fill 160ms var(--hz-ease);
+}
+
+.hz-ga__mark text {
+  fill: var(--hz-ink);
+  font-family: var(--hz-font-mono);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.hz-ga__mark[data-lane="shore"] circle {
+  stroke: var(--hz-paper);
+}
+
+.hz-ga__mark[data-lane="sea"] circle {
+  stroke: var(--hz-record-2);
+}
+
+.hz-ga__mark:hover circle {
+  fill: var(--hz-steel-600);
+}
+
+.hz-ga__mark[data-state="done"] circle {
+  fill: var(--hz-violet);
+}
+
+.hz-ga__mark[data-state="done"] text {
+  fill: var(--hz-steel-950);
+}
+
+.hz-ga__mark[data-state="reading"] circle {
+  stroke-dasharray: 3 3;
+}
+
+.hz-ga__also {
+  fill: var(--hz-violet);
+}
+
+.hz-ga__also--shore {
+  fill: var(--hz-paper);
+}
+
+.hz-ga__also--sea {
+  fill: var(--hz-record-2);
+}
+
+.hz-ga__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin-block-start: 0.6rem;
+  font-family: var(--hz-font-sign);
+  font-size: 0.8rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-ga__legend span::before {
+  display: inline-block;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-inline-end: 0.4rem;
+  border: 1.5px solid var(--hz-violet);
+  border-radius: 50%;
+  content: "";
+  vertical-align: -0.05em;
+}
+
+.hz-ga__legend [data-lane="shore"]::before {
+  border-color: var(--hz-paper);
+}
+
+.hz-ga__legend [data-lane="sea"]::before {
+  border-color: var(--hz-record-2);
+}
+
+.hz-ga__legend [data-legend="read"]::before {
+  background: var(--hz-violet);
+}
+
+/* ───────── phone: two lanes by day ───────── */
+.hz-lanes {
+  display: none;
+}
+
+.hz-lanes__grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  border: 1px solid var(--hz-line);
+}
+
+.hz-lanes__grid > span {
+  padding: 0.55rem 0.6rem;
+  border-block-start: 1px solid var(--hz-line);
+}
+
+.hz-lanes__corner,
+.hz-lanes__head {
+  border-block-start: 0 !important;
+}
+
+.hz-lanes__head {
+  font-family: var(--hz-font-sign);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.hz-lanes__day {
+  font-family: var(--hz-font-mono);
+  font-size: 0.72rem;
+  color: var(--hz-ink-dim);
+  white-space: nowrap;
+}
+
+.hz-lanes__cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-inline-start: 1px solid var(--hz-line);
+}
+
+.hz-lanes__cell[data-lane="shore"] {
+  background: rgba(238, 234, 225, 0.04);
+}
+
+.hz-lanes__chip {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  border: 1px solid var(--hz-violet);
+  font-family: var(--hz-font-mono);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.hz-lanes__cell[data-lane="shore"] .hz-lanes__chip {
+  border-color: var(--hz-paper);
+}
+
+.hz-lanes__chip[data-state="done"] {
+  background: var(--hz-violet);
+  color: var(--hz-steel-950);
+}
+
+@media (max-width: 720px) {
+  .hz-ga {
+    display: none;
+  }
+
+  .hz-lanes {
+    display: block;
+  }
+}
+
+/* ───────── the list ───────── */
+.hz-toc {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--hz-line);
+}
+
+.hz-toc__row + .hz-toc__row {
+  border-block-start: 1px solid var(--hz-line);
+}
+
+.hz-toc__link {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  background: color-mix(in srgb, var(--hz-steel-900) 88%, transparent);
+  text-decoration: none;
+}
+
+.hz-toc__link:hover {
+  background: var(--hz-steel-800);
+}
+
+.hz-toc__num {
+  font-family: var(--hz-font-mono);
+  font-size: 1.1rem;
+  color: var(--hz-violet);
+}
+
+.hz-toc__main {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.hz-toc__kicker {
+  font-family: var(--hz-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-toc__title {
+  font-family: var(--hz-font-sign);
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+.hz-toc__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  font-size: 0.78rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-toc__track::before {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 0.35rem;
+  content: "";
+  background: var(--hz-violet);
+}
+
+.hz-toc__track[data-track="b"]::before {
+  background: var(--hz-paper);
+}
+
+.hz-toc__track[data-track="r"]::before,
+.hz-toc__track[data-track="c"]::before {
+  background: var(--hz-record-2);
+}
+
+.hz-toc__state {
+  font-family: var(--hz-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--hz-ink-dim);
+  white-space: nowrap;
+}
+
+.hz-toc__row[data-state="done"] .hz-toc__state {
+  color: var(--hz-violet);
+}
+
+.hz-toc__row[data-state="reading"] .hz-toc__state {
+  color: var(--hz-amber);
+}
+
+@media (max-width: 560px) {
+  .hz-toc__link {
+    grid-template-columns: 2.4rem 1fr;
+  }
+
+  .hz-toc__state {
+    grid-column: 2;
+  }
+}

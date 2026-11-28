@@ -1,0 +1,122 @@
+{
+  "lodge": {
+    "source": "/assets/lodge/images/backgrounds/home-hero.webp",
+    "hash": "89b1b2435dc480b8",
+    "width": 1600,
+    "height": 900,
+    "sizes": [
+      {
+        "url": "/assets/_shared/images/hub-cards/lodge-480.webp",
+        "width": 480
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/lodge-720.webp",
+        "width": 720
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/lodge-1080.webp",
+        "width": 1080
+      }
+    ]
+  },
+  "tsukinomi": {
+    "source": "/assets/tsukinomi/images/hero-station.webp",
+    "hash": "a5eec9da3005b9c5",
+    "width": 1024,
+    "height": 576,
+    "sizes": [
+      {
+        "url": "/assets/_shared/images/hub-cards/tsukinomi-480.webp",
+        "width": 480
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/tsukinomi-720.webp",
+        "width": 720
+      },
+      {
+        "url": "/assets/tsukinomi/images/hero-station.webp",
+        "width": 1024
+      }
+    ]
+  },
+  "sea": {
+    "source": "/assets/sea/images/hub-sea-dark-adventure.webp",
+    "hash": "e10332ff6898de30",
+    "width": 1448,
+    "height": 1086,
+    "sizes": [
+      {
+        "url": "/assets/_shared/images/hub-cards/sea-480.webp",
+        "width": 480
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/sea-720.webp",
+        "width": 720
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/sea-1080.webp",
+        "width": 1080
+      }
+    ]
+  },
+  "kusabi": {
+    "source": "/assets/kusabi/images/cover/card.webp",
+    "hash": "c5c5e18e206538cc",
+    "width": 1024,
+    "height": 640,
+    "sizes": [
+      {
+        "url": "/assets/_shared/images/hub-cards/kusabi-480.webp",
+        "width": 480
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/kusabi-720.webp",
+        "width": 720
+      },
+      {
+        "url": "/assets/kusabi/images/cover/card.webp",
+        "width": 1024
+      }
+    ]
+  },
+  "hizumi": {
+    "source": "/assets/hizumi/images/hub-card.webp",
+    "hash": "724c6d545950e7d3",
+    "width": 1280,
+    "height": 853,
+    "sizes": [
+      {
+        "url": "/assets/_shared/images/hub-cards/hizumi-480.webp",
+        "width": 480
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/hizumi-720.webp",
+        "width": 720
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/hizumi-1080.webp",
+        "width": 1080
+      }
+    ]
+  },
+  "ruin": {
+    "source": "/assets/ruin/images/hub-card.webp",
+    "hash": "1a7d93b055133b1f",
+    "width": 1280,
+    "height": 853,
+    "sizes": [
+      {
+        "url": "/assets/_shared/images/hub-cards/ruin-480.webp",
+        "width": 480
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/ruin-720.webp",
+        "width": 720
+      },
+      {
+        "url": "/assets/_shared/images/hub-cards/ruin-1080.webp",
+        "width": 1080
+      }
+    ]
+  }
+}

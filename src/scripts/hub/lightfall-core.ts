@@ -212,7 +212,8 @@ export function netBudget(w: number, h: number, compact: boolean) {
   const pix = w * h;
   return {
     maxNodes: Math.round(clamp(pix / 16_000, compact ? 18 : 36, 96)),
-    maxDust: Math.round(clamp(pix / 6_000, compact ? 90 : 140, 260)),
+    // About 170 motes on a 1440x900 screen: the ribbons stay thick with gold for a fifth fewer sprites a frame.
+    maxDust: Math.round(clamp(pix / 7_500, compact ? 90 : 140, 260)),
     linkDistance: compact ? 84 : 110,
     repelRadius: compact ? 100 : 140,
   };
@@ -288,11 +289,30 @@ export function twistAngle(spec: Pick<RibbonSpec, "lambda" | "fall" | "phase">, 
   );
 }
 
-/** How many silk threads a ribbon of this half-width is drawn with at a quality tier. */
+/**
+ * How many silk threads a ribbon of this half-width is drawn with at a quality tier. Fewer,
+ * finer strands since 2026-11-25: the falls read as silk rather than a solid gold frame, and
+ * the strokes were most of the scene's draw time.
+ */
 export function threadCount(half: number, tier: 0 | 1 | 2): number {
   if (tier === 2) return 1;
-  const n = Math.round(clamp(half * 0.55, 8, 32));
-  return tier === 1 ? Math.min(n, 24) : n;
+  const n = Math.round(clamp(half * 0.42, 8, 22));
+  return tier === 1 ? Math.min(n, 16) : n;
+}
+
+/** A comet visits for five nights out of every 23, a little further across the sky each night. */
+export const COMET_CYCLE_DAYS = 23;
+export const COMET_NIGHTS = 5;
+
+/**
+ * The comet's night of its visit (0..COMET_NIGHTS-1) for a local date, or -1 between visits.
+ * Nights count from 17:00, so the small hours belong to the evening before.
+ */
+export function cometNight(date: Date): number {
+  const evening = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getHours() < 17 ? 1 : 0));
+  const day = Math.floor(Date.UTC(evening.getFullYear(), evening.getMonth(), evening.getDate()) / 86_400_000);
+  const k = ((day % COMET_CYCLE_DAYS) + COMET_CYCLE_DAYS) % COMET_CYCLE_DAYS;
+  return k < COMET_NIGHTS ? k : -1;
 }
 
 export interface TwistState {

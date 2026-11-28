@@ -361,10 +361,22 @@ async function cardLit(page: Page, slug: string): Promise<{ glow: number; beat: 
 }
 
 /**
+ * The pixel probe judges the settled hero, so it starts this long after the scene is ready:
+ * past every theme's one-time intro (firefly and pages-stars run 2.2 s; skyglass opens its
+ * louvres over the hero 250-750 ms in), which would otherwise race the probe.
+ */
+const PROBE_AFTER_READY_MS = 2400;
+
+/**
  * Contrast of each text part against the brightest (light text) or darkest (dark text)
  * pixel behind it, with the text itself hidden (spec 5.4 pixel probe).
  */
 async function pixelProbe(page: Page): Promise<{ part: string; ratio: number; detail: string }[]> {
+  const ready = (await sceneEvents(page)).find((e) => e.detail?.status === "ready");
+  if (ready) {
+    const wait = ready.t + PROBE_AFTER_READY_MS - (await pageNow(page));
+    if (wait > 0) await sleep(wait);
+  }
   const parts: [string, string][] = [
     ["title", ".hub-hero h1"],
     ["subtitle", ".hub-title-group > p"],
@@ -1401,12 +1413,21 @@ async function outputFlow(browser: Browser, target: HubTarget, rec: Recorder, th
     rec.expect("the label hides after its time", !(await page.evaluate(() => document.querySelector(".hub-world-label")?.hasAttribute("data-shown") ?? false)));
 
     // focusCard.
-    const far = (await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".novel-card-wrapper a.novel-card")].map((a) => a.closest<HTMLElement>(".novel-card-wrapper")?.dataset.novelSlug ?? "").pop())) ?? "";
+    // The last card link may be an upcoming card that opens a gate (Hizumi); its slug is data-upcoming-slug, as in wrappersBySlug().
+    const far =
+      (await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".novel-card-wrapper a.novel-card")]
+          .map((a) => {
+            const wrapper = a.closest<HTMLElement>(".novel-card-wrapper");
+            return wrapper?.dataset.novelSlug ?? wrapper?.dataset.upcomingSlug ?? "";
+          })
+          .pop(),
+      )) ?? "";
     await page.evaluate(() => scrollTo(0, 0));
     await dispatch(page, "hub:out-focus", { slug: far });
     await sleep(1200);
     const focusFar = await page.evaluate((s: string) => {
-      const w = document.querySelector(`.novel-card-wrapper[data-novel-slug="${s}"]`);
+      const w = document.querySelector(`.novel-card-wrapper[data-novel-slug="${s}"], .novel-card-wrapper[data-upcoming-slug="${s}"]`);
       const r = w?.getBoundingClientRect();
       return { focused: document.activeElement === w?.querySelector("a.novel-card"), inView: !!r && r.top < innerHeight && r.bottom > 0, scrollY };
     }, far);

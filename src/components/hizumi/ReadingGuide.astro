@@ -1,0 +1,71 @@
+---
+// The reading guide (plan phase 2): where the scene stands on the ship and in the five days, a card
+// for a name or a term on its first mention in the chapter, a recap for a reader back after days
+// away, and the low-location lighting strip of the immersive mode. The data is rendered into the
+// page, so it is sealed with it. Scripts: scripts/hizumi/guide.ts and scripts/hizumi/immersion.ts.
+import { earlierTitle, guideData } from "../../data/hizumi/guide";
+import type { HizumiEntryId } from "../../data/hizumi/scenes";
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/guide.css";
+
+interface Props {
+  entryId: HizumiEntryId;
+  /** Chapter number; the extras pass 13. */
+  chapter: number;
+}
+
+const { entryId, chapter } = Astro.props;
+const payload = {
+  ...guideData(entryId, chapter),
+  earlier: {
+    tsukinomi: { title: earlierTitle("tsukinomi"), href: withBase("/tsukinomi/") },
+    kusabi: { title: earlierTitle("kusabi"), href: withBase("/kusabi/") },
+  },
+};
+// Escaped so no string in the data can close the script element.
+const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+
+const DECKS = [9, 8, 7, 6, 5, 4, 3, 2];
+const deckY = (deck: number) => 10 + (9 - deck) * 9;
+const DAYS = [1, 2, 3, 4, 5];
+---
+
+<script is:inline type="application/json" id="hz-guide-data" set:html={json} />
+
+<aside class="hz-guide" aria-label="ตำแหน่งของฉากนี้" data-hz-guide hidden>
+  <p class="hz-guide__kicker">YOU ARE HERE</p>
+  <svg class="hz-guide__ship" viewBox="0 0 180 84" aria-hidden="true" data-hz-guide-ship>
+    <path class="hz-guide__hull" d="M14 76 L20 44 H164 L172 30 M20 44 L14 76 H156 Q168 76 172 58"></path>
+    {
+      DECKS.map((deck) => (
+        <g data-deck={deck}>
+          <text x="2" y={deckY(deck) + 3}>{deck}</text>
+          <line x1="22" x2={deck >= 7 ? 150 : 168} y1={deckY(deck)} y2={deckY(deck)}></line>
+        </g>
+      ))
+    }
+    <line class="hz-guide__frame" x1="0" x2="0" y1="8" y2="78" data-hz-guide-frame></line>
+  </svg>
+  <p class="hz-guide__where">
+    <span class="hz-guide__deck" data-hz-guide-deck></span>
+    <span class="hz-guide__place" data-hz-guide-place></span>
+  </p>
+  <ol class="hz-guide__days" aria-label="วันของการเดินทาง">
+    {DAYS.map((day) => <li data-day={day}>{day}</li>)}
+  </ol>
+  <p class="hz-guide__time" data-hz-guide-time></p>
+</aside>
+
+<div class="hz-card" id="hz-guide-card" role="tooltip" hidden></div>
+
+<section class="hz-recap" aria-labelledby="hz-recap-away" data-hz-recap hidden>
+  <p class="hz-recap__away" id="hz-recap-away" data-hz-recap-away></p>
+  <p class="hz-recap__where" data-hz-recap-where></p>
+  <p class="hz-recap__line" data-hz-recap-line></p>
+  <div class="hz-recap__actions">
+    <button type="button" class="hz-btn hz-btn--primary" data-hz-recap-go></button>
+    <button type="button" class="hz-btn" data-hz-recap-close>ปิด</button>
+  </div>
+</section>
+
+<canvas class="hz-lll" aria-hidden="true" data-hz-lll hidden></canvas>

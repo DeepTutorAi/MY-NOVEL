@@ -100,11 +100,17 @@ export function paintSky(g: G, w: number, h: number, W: number, H: number, sky: 
 
 /* ------------------------------------------------------------------ far city strip */
 
-/** Blue-hour and night keys per depth layer (far to near), with the haze each base fades into. */
-const CITY_EARLY: readonly RGB[] = [hex3(0x2b3552), hex3(0x222b43), hex3(0x1a2133)];
-const CITY_NIGHT: readonly RGB[] = [hex3(0x1a2238), hex3(0x151b2d), hex3(0x0f1421)];
-const HAZE_EARLY = hex3(0x3a4462);
-const HAZE_NIGHT = hex3(0x202942);
+/**
+ * Blue-hour and night keys per depth layer (far to near), with the haze each base fades into.
+ * Aerial perspective: the far layer sits close to the sky's own value, the near layer darkest.
+ */
+const CITY_EARLY: readonly RGB[] = [hex3(0x2d3651), hex3(0x1c2338), hex3(0x10151f)];
+const CITY_NIGHT: readonly RGB[] = [hex3(0x1d243b), hex3(0x121828), hex3(0x080b12)];
+const HAZE_EARLY = hex3(0x3e4866);
+const HAZE_NIGHT = hex3(0x232c46);
+/** How much of each layer's lower body melts into the haze, far to near. */
+const LAYER_HAZE = [0.6, 0.38, 0.18] as const;
+const COOL_WINDOW = hex3(0xb9c6da);
 
 function hex3(n: number): RGB {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -112,20 +118,30 @@ function hex3(n: number): RGB {
 
 /**
  * One layer of the far city into a strip surface, in the blue-hour or the night key. The two
- * nearer layers carry a sparse, steady scatter of dim lived-in windows; the reading-driven
- * windows are drawn brighter on top of it every frame.
+ * nearer layers carry a steady scatter of dim lived-in windows at `residents` density (the
+ * night clock's share); the reading-driven windows are drawn brighter on top every frame. A
+ * haze veil after the two farther layers lets each depth sink into the air before the next.
  */
-export function paintCityLayer(g: G, towers: readonly CityTower[], layer: 0 | 1 | 2, night: boolean, height: number): void {
+export function paintCityLayer(g: G, towers: readonly CityTower[], layer: 0 | 1 | 2, night: boolean, height: number, residents = 0.08): void {
   const body = (night ? CITY_NIGHT : CITY_EARLY)[layer];
   const haze = night ? HAZE_NIGHT : HAZE_EARLY;
   const edge = night ? mix(body, PAL.finEdge, 0.3) : mix(body, PAL.rose, 0.55);
   const shade = mix(body, PAL.finDusk, 0.4);
+  if (layer === 0) {
+    // The city's own glow low in the air, behind the farthest towers.
+    const dome = g.createLinearGradient(0, height * 0.25, 0, height);
+    dome.addColorStop(0, rgba(PAL.window, 0));
+    dome.addColorStop(0.75, rgba(PAL.window, night ? 0.05 : 0.035));
+    dome.addColorStop(1, rgba(PAL.window, night ? 0.07 : 0.05));
+    g.fillStyle = dome;
+    g.fillRect(0, height * 0.25, g.canvas.width, height * 0.75);
+  }
   for (const t of towers) {
     if (t.layer !== layer) continue;
     const fall = Math.min(height, t.top + 260);
     const grad = g.createLinearGradient(0, t.top, 0, fall);
     grad.addColorStop(0, rgba(body));
-    grad.addColorStop(1, rgba(mix(body, haze, 0.35)));
+    grad.addColorStop(1, rgba(mix(body, haze, LAYER_HAZE[layer])));
     g.fillStyle = grad;
     const x = t.x;
     const w = t.w;
@@ -153,15 +169,29 @@ export function paintCityLayer(g: G, towers: readonly CityTower[], layer: 0 | 1 
     g.fillStyle = rgba(shade, 0.16);
     g.fillRect(x, top, Math.max(1, w * 0.18), height - top);
     if (layer > 0) {
-      g.fillStyle = rgba(PAL.window, night ? 0.3 : 0.22);
-      g.beginPath();
-      for (let wy = top + 8; wy < Math.min(height - 6, top + 170); wy += 7) {
-        for (let wx = x + 3; wx < x + w - 4; wx += 6) {
-          if ((Math.imul(Math.round(wx) * 31 + Math.round(wy) * 17 + layer * 7, 2654435761) >>> 0) / 4294967296 < 0.08) g.rect(wx, wy, 2, 3);
+      // Lived-in windows, mostly warm, a few cool: the same cells every night, more of them lit in the evening.
+      for (const [color, cool] of [
+        [PAL.window, false],
+        [COOL_WINDOW, true],
+      ] as const) {
+        g.fillStyle = rgba(color, (night ? 0.3 : 0.22) * (cool ? 0.7 : 1));
+        g.beginPath();
+        for (let wy = top + 8; wy < Math.min(height - 6, top + 170); wy += 7) {
+          for (let wx = x + 3; wx < x + w - 4; wx += 6) {
+            const h = (Math.imul(Math.round(wx) * 31 + Math.round(wy) * 17 + layer * 7, 2654435761) >>> 0) / 4294967296;
+            if (h < residents && ((h * 7) % 1 < 0.2) === cool) g.rect(wx, wy, 2, 3);
+          }
         }
+        g.fill();
       }
-      g.fill();
     }
+  }
+  if (layer < 2) {
+    const veil = g.createLinearGradient(0, height * 0.3, 0, height);
+    veil.addColorStop(0, rgba(haze, 0));
+    veil.addColorStop(1, rgba(haze, layer === 0 ? 0.42 : 0.28));
+    g.fillStyle = veil;
+    g.fillRect(0, height * 0.3, g.canvas.width, height * 0.7);
   }
 }
 
@@ -477,11 +507,11 @@ function fadeX(g: G, w: number, l: number, r: number, color: RGB, a: number): Ca
 export function drawStage(g: G, d: StageDraw): void {
   const { w, h, mobile } = d;
   const floorY = h - 9;
-  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, mix(PAL.finGlass, PAL.finDusk, 0.5), 0.34);
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, mix(PAL.finGlass, PAL.finDusk, 0.65), 0.26);
   g.fillRect(0, 6, w, floorY - 6);
   const lamp = g.createLinearGradient(0, 6, 0, floorY);
   lamp.addColorStop(0, rgba(PAL.window, 0));
-  lamp.addColorStop(1, rgba(PAL.window, 0.07));
+  lamp.addColorStop(1, rgba(PAL.window, 0.09));
   g.fillStyle = lamp;
   g.fillRect(0, 6, w, floorY - 6);
   g.fillStyle = rgba(PAL.window, 0.025);
@@ -519,12 +549,38 @@ export function drawStage(g: G, d: StageDraw): void {
   under.addColorStop(1, rgba(PAL.window, 0));
   g.fillStyle = under;
   g.fillRect(0, floorY + 1, w, h - floorY - 1);
-  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, PAL.pearl, 0.05);
+  // The night city through the curtain wall: dark towers with a few lit rooms, behind the glass grid.
+  const skyline = floorY - Math.round(h * 0.12);
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, mix(PAL.finDusk, PAL.finGlass, 0.35), 0.55);
+  g.beginPath();
+  for (let x = 0, k = 0; x < w; k++) {
+    const r = (Math.imul(k * 2654435761 + 977, 1597334677) >>> 0) / 4294967296;
+    const bw = 14 + r * 30;
+    const bh = h * (0.14 + 0.3 * ((r * 13) % 1));
+    g.rect(x, skyline - bh, bw - 3, floorY - skyline + bh);
+    x += bw;
+  }
+  g.fill();
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, PAL.window, 0.32);
+  g.beginPath();
+  for (let x = 4, k = 0; x < w; x += 9, k++) {
+    const r = (Math.imul(k * 40503 + 17, 2246822519) >>> 0) / 4294967296;
+    if (r < 0.22) g.rect(x, skyline - h * 0.03 - r * h * 1.1, 2, 2.5);
+  }
+  g.fill();
+  // Ceiling soffit with a row of downlights.
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, hex3(0x0c111a), 0.7);
+  g.fillRect(0, 0, w, 6);
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, hex3(0xffe4bd), 0.7);
+  for (let x = d.shellL + 40; x < d.shellR - 20; x += 96) g.fillRect(x, 5, 6, 1.5);
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, PAL.pearl, 0.09);
   const mullion = d.phone ? 72 : 120;
   const mid = (d.shellL + d.shellR) / 2;
-  for (let x = mid - Math.ceil(mid / mullion) * mullion; x < w; x += mullion) g.fillRect(x, 9, 1, floorY - 9);
-  // Atrium depth: a glass balustrade across the lobby.
-  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, PAL.pearl, 0.06);
+  for (let x = mid - Math.ceil(mid / mullion) * mullion; x < w; x += mullion) g.fillRect(x, 6, 1.5, floorY - 6);
+  // A transom across the glass and, nearer, a glass balustrade across the lobby.
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, PAL.pearl, 0.07);
+  g.fillRect(0, Math.round(h * 0.36), w, 1);
+  g.fillStyle = fadeX(g, w, d.shellL, d.shellR, PAL.pearl, 0.1);
   g.fillRect(0, Math.round(h * 0.7), w, 1);
 
   const order = mobile.vanes.map((v, i) => {
@@ -574,6 +630,21 @@ export function drawStage(g: G, d: StageDraw): void {
       fill = mix(PAL.finGlass, PAL.pearl, 0.25);
       a = 0.3 * depth;
     }
+    // Light through the tinted pane: a patch on the back wall and a pool on the floor.
+    if (info.kind !== "upcoming") {
+      const patch = (back ? 0.03 : 0.06) * depth;
+      g.fillStyle = rgba(fill, patch);
+      g.fillRect(vx + d.radius * 0.35 * Math.sin(psi) - vw, vy + vh * 0.25, vw * 2, vh * 0.6);
+      g.save();
+      g.translate(vx, floorY);
+      g.scale(1, 0.18);
+      const pool = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(6, vw * 1.4));
+      pool.addColorStop(0, rgba(fill, 0.22 * depth));
+      pool.addColorStop(1, rgba(fill, 0));
+      g.fillStyle = pool;
+      g.fillRect(-vw * 1.4 - 6, -vw * 1.4 - 6, vw * 2.8 + 12, vw * 2.8 + 12);
+      g.restore();
+    }
     // Soft shadow on the glass behind, then the tinted pane lit from above.
     g.fillStyle = rgba(hex3(0x070a10), 0.3 * depth);
     g.fillRect(left + 3, vy + 4, vw, vh);
@@ -619,7 +690,11 @@ export function drawStage(g: G, d: StageDraw): void {
       g.fillStyle = rgba(PAL.sun, 0.5 * spec * depth);
       g.fillRect(left, vy + vh * 0.1, vw, vh * 0.2);
     }
-    // Lit glass edges: the ring-side edge and the top catch the light; no dark outline.
+    // Glass thickness on the shaded side, then lit edges: the ring-side edge and the top catch the light.
+    if (vw > 4) {
+      g.fillStyle = rgba(mix(fill, PAL.finDusk, 0.7), 0.5 * a);
+      g.fillRect(left, vy, 1.5, vh);
+    }
     g.fillStyle = rgba(PAL.pearl, (back ? 0.25 : 0.6) * depth);
     g.fillRect(left + vw - 1, vy, 1, vh);
     g.fillStyle = rgba(PAL.pearl, (back ? 0.2 : 0.45) * depth);
@@ -648,6 +723,8 @@ export interface MidDraw {
   glow: HTMLCanvasElement;
   /** Sky phase: 0 blue hour, 1 night. */
   night: number;
+  /** Seconds, for the crane lights; 0 holds them steady. */
+  t: number;
 }
 
 /** Sky-bridge between two towers at blue hour, the ring framed above, two unlit towers rising behind, the capsule. */
@@ -706,7 +783,18 @@ export function drawMid(g: G, d: MidDraw): void {
     g.moveTo(cx + bw / 2 - 4, top);
     g.lineTo(cx + bw / 2 - 4, top - h * 0.12);
     g.lineTo(cx - bw * 1.2, top - h * 0.12);
+    g.moveTo(cx - bw * 0.9, top - h * 0.12);
+    g.lineTo(cx - bw * 0.9, top + h * 0.05);
     g.stroke();
+    // The crane's warning light, a slow pearl blink (two per crane, out of step).
+    const on = d.t === 0 || Math.sin(d.t * 1.6 + k * 2.1) > 0.2;
+    if (on) {
+      g.fillStyle = rgba(PAL.sun, 0.85);
+      g.fillRect(cx - bw * 1.2 - 1, top - h * 0.12 - 2, 3, 3);
+      g.globalAlpha = 0.35;
+      g.drawImage(d.glow, cx - bw * 1.2 - 9, top - h * 0.12 - 9, 18, 18);
+      g.globalAlpha = 1;
+    }
   });
   for (const tx of [x0 - tw, x1]) {
     const lit = tx > x0;
@@ -726,8 +814,15 @@ export function drawMid(g: G, d: MidDraw): void {
     g.fillRect(tx, crown, tw, h - crown);
     g.fillStyle = rgba(PAL.finEdge, 0.08);
     for (let fy = crown + 6; fy < h; fy += 8) g.fillRect(tx, fy, tw, 1);
-    g.fillStyle = rgba(PAL.window, 0.62);
-    for (let fy = crown + 10, k = 0; fy < h - 4; fy += 8, k++) if ((k * 7 + (lit ? 3 : 0)) % 6 === 0) g.fillRect(tx + 3, fy, tw - 6, 2);
+    // Rooms by floor and bay: mostly warm, some cool, many dark.
+    for (let fy = crown + 10, k = 0; fy < h - 4; fy += 8, k++) {
+      for (let bx = 0; bx < 3; bx++) {
+        const r = (Math.imul(k * 73 + bx * 19 + (lit ? 7 : 0), 2654435761) >>> 0) / 4294967296;
+        if (r > 0.34) continue;
+        g.fillStyle = r < 0.07 ? rgba(COOL_WINDOW, 0.45) : rgba(PAL.window, 0.4 + 0.5 * (r / 0.34));
+        g.fillRect(tx + 3 + bx * ((tw - 6) / 3), fy, (tw - 6) / 3 - 2, 2);
+      }
+    }
     g.fillStyle = rgba(mix(PAL.pearl, after, 0.4), 0.4);
     g.fillRect(lit ? tx : tx + tw - 1, crown, 1, h - crown);
   }
@@ -761,6 +856,9 @@ export function drawMid(g: G, d: MidDraw): void {
     g.lineTo(Math.min(x1 - tube * 0.3, x + 22), ty + tube + (k % 2 ? 7 : 0));
   }
   g.stroke();
+  // Walkway lights under the truss.
+  g.fillStyle = rgba(PAL.window, 0.55);
+  for (let x = x0 + tube * 0.6; x < x1 - tube * 0.6; x += 44) g.fillRect(x, ty + tube + 8, 2, 1.5);
   const cw = clamp(span * 0.1, 40, 90);
   const ch = tube * 0.62;
   const cx = lerp(x0 + tube * 0.4 + cw / 2, x1 - tube * 0.4 - cw / 2, d.capsule);
@@ -772,17 +870,26 @@ export function drawMid(g: G, d: MidDraw): void {
     g.fillStyle = sweep;
     g.fillRect(cx - cw * 2.5, ty + 1, cw * 5, tube * 0.32);
   }
-  g.globalAlpha = 0.3;
+  g.globalAlpha = 0.4;
   g.drawImage(d.glow, cx - cw, y - ch * 1.6, cw * 2, ch * 3.2);
   g.globalAlpha = 1;
-  g.fillStyle = rgba(PAL.ringLit, 0.92);
+  // The capsule: a pearl shell, a long lit window with a few riders, a highlight along its roof.
+  g.fillStyle = rgba(mix(PAL.pearl, PAL.finEdge, 0.35), 0.95);
   g.beginPath();
   g.roundRect(cx - cw / 2, y - ch / 2, cw, ch, ch / 2);
   g.fill();
-  // A row of warm cabin windows.
-  g.fillStyle = rgba(PAL.window, 0.95);
-  const dot = Math.max(2, ch * 0.22);
-  for (let k = 0; k < 4; k++) g.fillRect(cx - cw * 0.3 + (k * cw * 0.6) / 3 - dot / 2, y - dot / 2, dot, dot);
+  const bandH = Math.max(3, ch * 0.42);
+  const band = g.createLinearGradient(0, y - bandH / 2, 0, y + bandH / 2);
+  band.addColorStop(0, rgba(hex3(0xffe4bd), 0.95));
+  band.addColorStop(1, rgba(PAL.window, 0.9));
+  g.fillStyle = band;
+  g.beginPath();
+  g.roundRect(cx - cw * 0.38, y - bandH / 2, cw * 0.76, bandH, bandH / 2);
+  g.fill();
+  g.fillStyle = rgba(PAL.finDusk, 0.75);
+  for (const f of [-0.22, 0.04, 0.2]) g.fillRect(cx + cw * f, y - bandH * 0.2, Math.max(1.5, bandH * 0.35), bandH * 0.7);
+  g.fillStyle = rgba(PAL.sun, 0.8);
+  g.fillRect(cx - cw * 0.3, y - ch / 2 + 1, cw * 0.6, 1);
 }
 
 /* ------------------------------------------------------------------ ground: plaza and pool */

@@ -3,6 +3,7 @@
 
 import type { SceneFrame, SceneHandle, SceneOptions } from "../../_shared/scene-runtime";
 import type { Surface } from "../scene-paint";
+import type { NightClock, WeatherTable } from "./world-core";
 
 export type { Surface };
 
@@ -353,7 +354,10 @@ export interface GovernorStats {
 
 export interface Governor {
   readonly tier: Tier;
-  /** One drawn frame: render time, interval since the previous drawn frame, clock. Returns the tier now. */
+  /**
+   * One drawn frame: render time, interval since the previous drawn frame (0 when the frame says
+   * nothing about dropped frames, such as a paced resting frame), clock. Returns the tier now.
+   */
   sample(drawMs: number, intervalMs: number, nowMs: number): Tier;
   stats(): GovernorStats;
 }
@@ -434,9 +438,17 @@ export interface HubSceneHooks {
    * Redraw rate of a window canvas in Hz at a tier (default: every drawn frame). On a frame
    * where the window is not due its context is left out of HubContexts and the canvas is not
    * cleared, so it keeps its last picture; f.win still reports it. 0 draws it only when it
-   * comes into view, after a resize or layout change and in still frames.
+   * comes into view, after a resize or layout change and in still frames. `resting` is true on
+   * frames paced at restFrameMs, so a window of slow motion can redraw less while the page rests.
    */
-  windowHz?(name: WindowName, tier: Tier): number;
+  windowHz?(name: WindowName, tier: Tier, resting?: boolean): number;
+  /**
+   * The frame interval in ms the scene settles to while the page rests (no pointer, scroll or
+   * page event for REST_AFTER_MS): slow ambient motion needs no more, and any input restores
+   * the full rate at once. Omitted, or at most FRAME_MIN_MS, keeps the full rate. A frame comes
+   * on the first display tick within REST_SLACK_MS of it (33 ms: every other tick at 60 Hz).
+   */
+  restFrameMs?(tier: Tier): number;
   dispose(): void;
 }
 
@@ -462,6 +474,16 @@ export interface PaintQueue {
   readonly pending: number;
 }
 
+/** The world's own clock, weather and screenshot overrides (world-core.ts). */
+export interface HubWorld {
+  /** The night clock now; ?hour= replaces the local hour. */
+  clock(): NightClock;
+  /** Today's weather from the theme's table; ?weather= replaces it. */
+  weather<K extends string>(table: WeatherTable<K>): K;
+  /** ?event=: an event key to start as soon as it can, for screenshots. */
+  forceEvent: string | null;
+}
+
 export interface HubBuildContext {
   out: SceneOutput;
   bus: Bus;
@@ -479,6 +501,7 @@ export interface HubBuildContext {
    * Ignored in still mode.
    */
   shiftStatic(index: number, x: number, y: number): void;
+  world: HubWorld;
 }
 
 export type HubSceneBuild = (ctx: HubBuildContext) => HubSceneHooks;

@@ -1,0 +1,35 @@
+---
+// The 2020 daily that frames the novel (plan 5.4): the launch edition on the home page and the
+// edition printed after the sinking at the end of chapter 12. On the home page the paper prints
+// itself (press run) and, once the reader has finished chapter 12, can be stopped to print the later
+// edition, which waits in a <template> until then. Text: src/data/hizumi/newspaper.ts (draft for
+// author review). Behaviour: scripts/hizumi/press.ts.
+import NewspaperSheet from "./NewspaperSheet.astro";
+import { PRESS_EDITIONS } from "../../data/hizumi/newspaper";
+import "../../styles/hizumi/press.css";
+
+interface Props {
+  edition: "launch" | "aftermath";
+  context: "home" | "chapter";
+  template?: boolean;
+}
+
+const { edition, context, template = false } = Astro.props;
+const paper = PRESS_EDITIONS[edition];
+---
+
+{
+  template ? (
+    <template data-press-template={paper.id}>
+      <NewspaperSheet paper={paper} context={context} />
+    </template>
+  ) : (
+    <NewspaperSheet paper={paper} context={context} />
+  )
+}
+
+<script>
+  import { setupPress } from "../../scripts/hizumi/press";
+
+  setupPress();
+</script>

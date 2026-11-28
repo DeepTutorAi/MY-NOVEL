@@ -196,11 +196,11 @@
   pointer-events: none;
 }
 
-/* Cards: lamplit panels. */
+/* Cards: lamplit panels. The lamplit rim sits on ::before, not in the card's box-shadow: the
+   card transitions box-shadow, so a live glow there restarted a transition on every update. */
 :root[data-hub-theme="mothlight"] .novel-card {
   --card-border-hover: rgb(232 180 106 / 0.55);
   --card-accent-ink: color-mix(in oklch, var(--novel-accent) var(--card-accent-share), var(--hub-ink));
-  --card-shadow: 0 18px 40px -26px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(232 180 106 / calc(0.22 * var(--w-glow)));
 }
 
 :root[data-hub-theme="mothlight"] .novel-card::before {
@@ -208,7 +208,9 @@
   inset: 0;
   z-index: 0;
   content: "";
+  border-radius: inherit;
   background: radial-gradient(circle at calc(var(--w-lx) * 100%) calc(var(--w-ly) * 100%), rgb(232 180 106 / calc(0.18 * var(--w-glow))), transparent 60%);
+  box-shadow: inset 0 0 0 1px rgb(232 180 106 / calc(0.22 * var(--w-glow)));
   pointer-events: none;
 }
 
@@ -409,9 +411,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-hub-theme="mothlight"][data-hub-motion="full"] :is(.hub-guide[data-hub-guide="rest"] .hub-guide-body, .hub-perch[data-perch-kind="moth"])::before,
-  :root[data-hub-theme="mothlight"][data-hub-motion="full"] :is(.hub-guide[data-hub-guide="rest"] .hub-guide-body, .hub-perch[data-perch-kind="moth"])::after {
+  :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-perch[data-perch-kind="moth"]::before,
+  :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-perch[data-perch-kind="moth"]::after {
     animation: ml-flap 3.3s ease-in-out infinite;
+  }
+
+  /* The resting guide holds its wings still and flutters on the scene's flutter beat (every
+     7-13 s and as a gust starts): an endless flap kept the main thread busy every frame. */
+  :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-footer[data-w-beat="a"][data-w-beat-kind="flutter"] ~ .hub-guide[data-hub-guide="rest"] .hub-guide-body::before,
+  :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-footer[data-w-beat="a"][data-w-beat-kind="flutter"] ~ .hub-guide[data-hub-guide="rest"] .hub-guide-body::after {
+    animation: ml-flutter-a 3.3s ease-in-out;
+  }
+
+  :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-footer[data-w-beat="b"][data-w-beat-kind="flutter"] ~ .hub-guide[data-hub-guide="rest"] .hub-guide-body::before,
+  :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-footer[data-w-beat="b"][data-w-beat-kind="flutter"] ~ .hub-guide[data-hub-guide="rest"] .hub-guide-body::after {
+    animation: ml-flutter-b 3.3s ease-in-out;
   }
 
   :root[data-hub-theme="mothlight"][data-hub-motion="full"] .hub-guide[data-hub-guide="fly"] .hub-guide-body::before,
@@ -431,6 +445,35 @@
 @keyframes ml-flap {
   50% {
     scale: 0.4 1;
+  }
+}
+
+/* Two slow strokes, the second shallower, as a resting moth settles its wings. */
+@keyframes ml-flutter-a {
+  30% {
+    scale: 0.42 1;
+  }
+
+  55% {
+    scale: 1 1;
+  }
+
+  78% {
+    scale: 0.55 1;
+  }
+}
+
+@keyframes ml-flutter-b {
+  30% {
+    scale: 0.42 1;
+  }
+
+  55% {
+    scale: 1 1;
+  }
+
+  78% {
+    scale: 0.55 1;
   }
 }
 

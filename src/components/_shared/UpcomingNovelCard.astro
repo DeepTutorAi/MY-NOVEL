@@ -1,5 +1,6 @@
 ---
 import type { UpcomingNovelMeta } from "../../data/_novels";
+import { CARD_IMAGE_SIZES, cardImage } from "../../data/hub/card-images";
 import { withBase } from "../../utils/base-path";
 
 interface Props {
@@ -8,13 +9,17 @@ interface Props {
 
 const { novel } = Astro.props;
 const accentStyle = `--novel-accent: ${novel.accent}`;
+const art = cardImage(novel.slug, novel.heroImage);
+// A story whose pages wait behind a password gate opens that gate; any other upcoming story has no
+// pages, so its card opens nothing. Either way the card looks the same: it is still "coming soon".
+const Card = novel.opens ? "a" : "article";
+const linkProps = novel.opens ? { href: withBase(novel.opens), "aria-label": `${novel.titleTh} (${novel.titleEn}) · เร็วๆ นี้` } : {};
 ---
 
 <div class="novel-card-wrapper" data-upcoming-slug={novel.slug}>
-  {/* Not a link: the story has no pages yet, so nothing here can be opened. */}
-  <article class="novel-card is-upcoming" style={accentStyle}>
+  <Card class:list={["novel-card", "is-upcoming", { "is-gated": novel.opens }]} style={accentStyle} {...linkProps}>
     <div class="novel-card-media" aria-hidden="true">
-      <img src={withBase(novel.heroImage)} alt="" loading="lazy" decoding="async" />
+      <img src={art.src} srcset={art.srcset} sizes={CARD_IMAGE_SIZES} alt="" loading="lazy" decoding="async" />
       <span class="upcoming-seal" lang="en">Coming soon</span>
     </div>
     <div class="novel-card-body">
@@ -27,12 +32,23 @@ const accentStyle = `--novel-accent: ${novel.accent}`;
         <span class="novel-card-action">ยังไม่เปิดให้อ่าน</span>
       </span>
     </div>
-  </article>
+  </Card>
 </div>
 
 <style>
   .novel-card.is-upcoming {
     cursor: default;
+  }
+
+  .novel-card.is-upcoming.is-gated {
+    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .novel-card.is-upcoming.is-gated:focus-visible {
+    outline: 2px solid var(--novel-accent);
+    outline-offset: 3px;
   }
 
   .novel-card.is-upcoming:hover {

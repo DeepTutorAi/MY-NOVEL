@@ -74,7 +74,10 @@ export const NOVELS = [
   },
 ] as const satisfies readonly NovelMeta[];
 
-/** A story announced on the hub before it has any pages: a cover, but no link or length. */
+/**
+ * A story announced on the hub before it is published: a cover, no length. A story whose pages exist
+ * behind a password gate also gets `opens`, its gate's path; the card stays an upcoming card.
+ */
 export interface UpcomingNovelMeta {
   slug: string;
   titleTh: string;
@@ -83,6 +86,7 @@ export interface UpcomingNovelMeta {
   mood: string;
   heroImage: string;
   accent: string;
+  opens?: string;
 }
 
 // Hub order is reading order across the grid: Hizumi takes the left column, Ruin the right.
@@ -95,6 +99,8 @@ export const UPCOMING_NOVELS = [
     mood: "ไซไฟ · สยองขวัญจิตวิทยา",
     heroImage: "/assets/hizumi/images/hub-card.webp",
     accent: "#A99BFF",
+    // Pages exist behind the title gate (scripts/hizumi/seal-core.mjs); the card itself stays "coming soon".
+    opens: "/hizumi/",
   },
   {
     slug: "ruin",

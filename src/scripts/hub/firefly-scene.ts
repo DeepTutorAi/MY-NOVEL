@@ -4,12 +4,24 @@
 // (a canopy plane over the top band and one column per gutter), all moved by the kit's
 // compositor transforms; fireflies live on the sky canvas. The stage window is the near
 // jetty with the lowest branch and the long-tail boat, the mid window the far bank where
-// every novel is a stilt house, the ground window the reeds and dark water under the
-// footer. The page side goes only through ctx.out. Geometry lives in firefly-core.ts,
+// every novel is a stilt house, the ground window the open river under the footer with a
+// far shore across it. The page side goes only through ctx.out. Geometry lives in firefly-core.ts,
 // firefly-tree.ts and firefly-bank.ts, flash timing in firefly-sync.ts.
 
 import { createNoise2D, createRng } from "../_shared/scene-runtime";
-import { bankLayout, bankSteps, boatX, lampColour, PROFILE_STEP, rippleOffset, type Bank } from "./firefly-bank";
+import {
+  bankLayout,
+  bankSteps,
+  boatX,
+  farShoreBand,
+  lampColour,
+  paintFarShore,
+  PROFILE_STEP,
+  rippleOffset,
+  shoreLamps,
+  type Bank,
+  type FarShore,
+} from "./firefly-bank";
 import {
   computeLayout,
   crossingOrder,
@@ -46,8 +58,10 @@ import {
   type WaveFront,
 } from "./firefly-sync";
 import { buildTree, MID_PALETTE, NEAR_PALETTE, pickWeighted, STAGE_PALETTE, treeSteps, unionBox, type Box, type PaintTarget, type Scratch, type TreeEnv, type TreeGeom } from "./firefly-tree";
-import { radialSprite } from "./scene-paint";
+import { canalResidents, drawFishRings, drawLampGlints, drawMoonPath, drawRain, drawSampan, moonPathStrength, type FishRing } from "./firefly-life";
+import { drawMist, radialSprite } from "./scene-paint";
 import { collectPlanes, createHubScene, staticDpr } from "./world/kit";
+import { createDirector, type DirectorEnv, type WorldEventDef } from "./world/world-core";
 import type { CardInfo, Ctx, HubBuildContext, HubFrame, HubPlanes, HubPointer, HubSceneHandle, HubSceneHooks, HubSceneOptions, PageSnapshot, SceneEvent, Surface, Tier, WindowName } from "./world/types";
 
 const TAU = Math.PI * 2;
@@ -77,6 +91,22 @@ const RHYTHM_TEXT = "หิ่งห้อยกะพริบตามคุ�
 let rhythmAnnounced = false;
 /** Where the jetty starts along the stage box (0..1). */
 const JETTY_AT = 0.66;
+
+/** The canal's weather, picked once a day: clear, river mist after dark, or a passing shower. */
+const WEATHER = { clear: 5, mist: 3, shower: 2 } as const;
+/** Mist lies on the water only once the night is well on. */
+const MIST_PHASES = new Set(["late", "deep", "predawn"]);
+
+type CanalEvent = "fish" | "sampan" | "synchrony" | "rain";
+/** Fish rising, a neighbour's sampan crossing, the whole canal flashing as one, a shower passing over. */
+const EVENTS: readonly WorldEventDef<CanalEvent>[] = [
+  { key: "fish", everyS: 6, durationS: 2.4, firstAfterS: 4 },
+  { key: "sampan", everyS: 150, durationS: 46, window: "mid", firstAfterS: 25 },
+  { key: "synchrony", everyS: 700, durationS: 32, big: true, phases: ["late", "deep"], weather: ["clear", "mist"], firstAfterS: 40 },
+  { key: "rain", everyS: 300, durationS: 55, big: true, weather: ["shower"], firstAfterS: 30 },
+];
+/** The flash period the canal locks to on a synchrony night (s). */
+const SYNC_PERIOD = 1.05;
 
 export function mount(root: HTMLElement, options: HubSceneOptions = {}): HubSceneHandle | null {
   const planes = collectPlanes(root, STATICS);
@@ -347,59 +377,6 @@ function paintSky(g: CanvasRenderingContext2D, L: FireflyLayout, moonPhase: numb
   if (M.r > 0) paintMoon(g, M.x, M.y, M.r, moonPhase, seed);
 }
 
-/* ------------------------------------------------------------------ reeds */
-
-interface Reeds {
-  n: number;
-  x: Float32Array;
-  h: Float32Array;
-  w: Float32Array;
-  lean: Float32Array;
-  stiff: Float32Array;
-  phase: Float32Array;
-  freq: Float32Array;
-  group: Uint8Array;
-}
-
-function buildReeds(box: WindowBox, height: number, scale: number, seed: number): Reeds {
-  const rng = createRng(seed + 41);
-  const target = Math.round(clamp(box.w / 5, 60, 320));
-  const xs: number[] = [];
-  const hs: number[] = [];
-  for (let n = 0; n < target * 4 && xs.length < target; n++) {
-    const x = rng() * box.w;
-    // Dense in the gutters and the corners, low and sparse behind the footer text.
-    const inner = x > box.boxX + box.boxW * 0.12 && x < box.boxX + box.boxW * 0.88;
-    const e = Math.abs(x / box.w - 0.5) * 2;
-    const corner = Math.pow(clamp((e - 0.3) / 0.7, 0, 1), 1.2);
-    if (rng() > (inner ? 0.12 : 0.35) + corner * 0.65) continue;
-    xs.push(x);
-    hs.push(height * (inner ? 0.18 + 0.3 * corner : 0.35 + 0.65 * corner) * (0.45 + 0.55 * rng()) + 6 * scale);
-  }
-  const n = xs.length;
-  const reeds: Reeds = {
-    n,
-    x: Float32Array.from(xs),
-    h: Float32Array.from(hs),
-    w: new Float32Array(n),
-    lean: new Float32Array(n),
-    stiff: new Float32Array(n),
-    phase: new Float32Array(n),
-    freq: new Float32Array(n),
-    group: new Uint8Array(n),
-  };
-  for (let k = 0; k < n; k++) {
-    reeds.w[k] = (1.1 + rng() * 1.8) * Math.max(0.7, scale);
-    const side = reeds.x[k] < box.w / 2 ? -1 : 1;
-    reeds.lean[k] = side * (0.05 + rng() * 0.2) + (rng() - 0.5) * 0.25;
-    reeds.stiff[k] = 0.7 + rng() * 0.6;
-    reeds.phase[k] = rng() * TAU;
-    reeds.freq[k] = 0.5 + rng() * 0.6;
-    reeds.group[k] = rng() < 0.45 ? 0 : 1;
-  }
-  return reeds;
-}
-
 /* ------------------------------------------------------------------ the scene */
 
 interface PlaneRect {
@@ -466,13 +443,16 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
   let bankArt: Surface | null = null;
   let mirror: Surface | null = null;
   let groundWater: Surface | null = null;
-  let reeds: Reeds | null = null;
+  /** The far shore across the ground window's river, the window y of its top and its lit lamps. */
+  let shore: Surface | null = null;
+  let shoreTop = 0;
+  let shoreLit: { x: number; lift: number }[] = [];
   const jobScratch = new Map<string, Surface[]>();
 
   // Pointer parallax (fine pointer only), smoothed in -0.5..0.5.
   let parX = 0;
   let parY = 0;
-  // Wind for reeds and ripples.
+  // Wind for the ripples.
   let gustX = Infinity;
   let gustSpeed = 0;
   let gustWidth = 1;
@@ -514,6 +494,19 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
   let stillBeats = 0;
   let stillSync = false;
   let wasStill = false;
+
+  // The canal's own life: the night clock, the day's weather and the events it plays.
+  const weather = ctx.world.weather(WEATHER);
+  let clock = ctx.world.clock();
+  let clockAt = 0;
+  const director = createDirector(EVENTS, { seed: ctx.seed, force: ctx.world.forceEvent });
+  const pathStrength = moonPathStrength(ctx.moonPhase);
+  const fish: Record<WindowName, FishRing[]> = { stage: [], mid: [], ground: [] };
+  const fishRng = createRng(ctx.seed ^ 0xf15);
+  /** 0..1 how much the shower dims the fireflies and rings the water. */
+  let rainAmt = 0;
+  let syncWas = false;
+  const mistAmt = () => (weather === "mist" && MIST_PHASES.has(clock.phase) ? 1 : 0);
 
   /* ---------------- layout ---------------- */
 
@@ -927,7 +920,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     const mir = (mirror = surfaceFor(mirror, box.w, riverH));
     placeMid(lay);
     paint.run("mid", [
-      ...bankSteps(b, art.g, sd, mir.g, 1, art.canvas, sprites.warm),
+      ...bankSteps(b, art.g, sd, mir.g, 1, art.canvas, sprites.warm, canalResidents(clock.night)),
       () => {
         featherSides(art.g, box, sd);
         featherSides(mir.g, box, 1);
@@ -958,14 +951,20 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
 
   const layoutGround = (snapshot: PageSnapshot, lay: FireflyLayout) => {
     const box = windowBox(snapshot, "ground");
-    const key = [box.w, box.h, box.boxX, box.boxW].join(":");
+    const sd = staticDpr(snapshot.viewport);
+    const key = [box.w, box.h, box.boxX, box.boxW, sd].join(":");
     wins.ground = { box, doc: winDoc(snapshot, "ground") };
     if (key === winKeys.ground || box.h < 8) return;
     winKeys.ground = key;
     const waterTop = box.h * 0.4;
-    reeds = buildReeds(box, box.h * 0.42, lay.scale, ctx.seed);
+    const far: FarShore = { w: box.w, waterY: waterTop, h: box.h, scale: Math.max(0.6, lay.scale), seed: ctx.seed, residents: canalResidents(clock.night) };
+    const band = farShoreBand(far);
+    shoreTop = band.top;
+    shoreLit = shoreLamps(far);
+    const art = (shore = surfaceFor(shore, box.w * sd, (band.bottom - band.top) * sd));
     const strip = (groundWater = surfaceFor(groundWater, 4, Math.max(1, box.h - waterTop)));
     paint.run("ground", [
+      () => paintFarShore(art.g, sd, far, sprites.warm),
       () => {
         const g = strip.g;
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1141,7 +1140,8 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
   };
 
   const liveLevel = (pop: Pop, t: number, height: number, offsetY: number) => (i: number) => {
-    let e = flashIntensity(pop.field, i, t) * pop.bright[i] + pop.floor[i];
+    // A shower sends the fireflies under the leaves: they glow on, dimmer.
+    let e = (flashIntensity(pop.field, i, t) * pop.bright[i] + pop.floor[i]) * (1 - 0.55 * rainAmt);
     if (introAt >= 0 && t - introAt < 2.2) {
       const vy = pop.y[i] + offsetY;
       e = e * introGate(t, vy, height) + introGlow(t, vy, height) * pop.bright[i];
@@ -1293,9 +1293,29 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     g.globalAlpha = 0.75 * flick;
     const lr = 26 * s;
     g.drawImage(sprites.warm, lampX - lr, top + 6.5 * s - lr, lr * 2, lr * 2);
+    // Its light lying on the water below the deck.
+    g.globalAlpha = 0.42 * flick;
+    g.drawImage(sprites.warm, lampX - 46 * s, waterY - 4 * s, 92 * s, 20 * s);
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
+    const stageWin = wins.stage;
+    if (L.moon.r > 0 && stageWin) {
+      drawMoonPath(g, {
+        x: L.moon.x - (stageWin.doc.x - stageWin.box.boxX),
+        y0: waterY,
+        y1: box.h,
+        t,
+        strength: pathStrength * (1 - 0.6 * rainAmt) * (1 - 0.35 * mistAmt()),
+        near: Math.min(box.w * 0.12, 90 * s),
+        far: 8 * s,
+        seed: ctx.seed + 91,
+        moving,
+        scale: s,
+      });
+    }
+    drawFishRings(g, fish.stage, t, s, 0.32);
     drawBoat(g, box, waterY, s, t, moving);
+    drawMist(g, box.w, waterY - 16 * s, box.h - waterY + 16 * s, t, mistAmt(), ctx.seed + 3);
     const level = moving
       ? liveLevel(stage, t, f.height, f.win.stage?.y ?? 0)
       : (i: number) => (stillGathered ? 0.85 : stage.calm[i]) * stage.bright[i];
@@ -1323,6 +1343,25 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     }
     g.globalAlpha = 1;
     const s = b.scale;
+    const midWin = wins.mid;
+    if (L.moon.r > 0 && midWin) {
+      drawMoonPath(g, {
+        x: L.moon.x - (midWin.doc.x - midWin.box.boxX),
+        y0: b.waterY,
+        y1: b.h,
+        t,
+        strength: pathStrength * (1 - 0.6 * rainAmt) * (1 - 0.35 * mistAmt()),
+        near: Math.min(b.w * 0.1, 80 * s),
+        far: 10 * s,
+        seed: ctx.seed + 92,
+        moving,
+        scale: s,
+      });
+    }
+    drawFishRings(g, fish.mid, t, s, 0.3);
+    // A neighbour's sampan crossing the river with its lantern.
+    const sampan = moving ? director.progress("sampan", t) : -1;
+    if (sampan >= 0) drawSampan(g, { p: sampan, t, x0: b.boxX - 60 * s, x1: b.boxX + b.boxW + 60 * s, y: b.waterY + riverH * 0.42, scale: s, warm: sprites.warm });
     // Upcoming novels: boat lanterns on their way, never arriving.
     g.globalCompositeOperation = "lighter";
     for (const boat of b.boats) {
@@ -1351,6 +1390,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       ? liveLevel(mid, t, f.height, f.win.mid?.y ?? 0)
       : (i: number) => (i < Math.round((mid.field.count * stillBeats) / CHORUS_BEATS) ? 0.9 : mid.calm[i]) * mid.bright[i];
     drawPop(g, mid, level, { scale: s, reflectY: b.waterY, reflectTo: b.h });
+    drawMist(g, b.w, b.waterY - b.h * 0.12, riverH + b.h * 0.12, t, mistAmt(), ctx.seed + 4);
     if (moving) drawRings(g, "mid", t, f.scrollY, s);
     else if (stillBeats > 0) {
       // Each counted beat shows as a ring of light on the river.
@@ -1369,11 +1409,15 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
 
   const drawGround = (g: Ctx, f: HubFrame, t: number, moving: boolean) => {
     const w = wins.ground;
-    if (!w || !reeds || !groundWater || !L) return;
+    if (!w || !shore || !groundWater || !L) return;
     const box = w.box;
     const waterTop = box.h * 0.4;
     g.drawImage(groundWater.canvas, 0, 0, groundWater.canvas.width, groundWater.canvas.height, 0, waterTop, box.w, box.h - waterTop);
+    const sd = shore.canvas.width / Math.max(1, box.w);
+    g.drawImage(shore.canvas, 0, 0, shore.canvas.width, shore.canvas.height, 0, shoreTop, box.w, shore.canvas.height / sd);
     const s = Math.max(0.6, L.scale);
+    const glintLen = (box.h - waterTop) * 0.3 * (1 - 0.5 * mistAmt());
+    shoreLit.forEach((lamp, i) => drawLampGlints(g, lamp.x, waterTop + 2, glintLen, t, moving, s, ctx.seed + 71 + i));
     g.fillStyle = "#cfe2ee";
     const grng = createRng(ctx.seed + 37);
     for (let k = 0; k < 18; k++) {
@@ -1387,32 +1431,23 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       g.fillRect(x + (moving ? rippleOffset(y - waterTop, box.h - waterTop, t, wind) : 0), y, (4 + grng() * 10) * s, 1);
     }
     g.globalAlpha = 1;
-    const r = reeds;
-    const baseY = waterTop + 10 * s;
-    for (let group = 0; group < 2; group++) {
-      g.beginPath();
-      for (let n = 0; n < r.n; n++) {
-        if (r.group[n] !== group) continue;
-        const x = r.x[n];
-        const h = r.h[n];
-        let bend = r.lean[n];
-        if (moving) {
-          const q = (x - gustX) / gustWidth;
-          const gust = q > -3 && q < 3 ? gustStrength * Math.exp(-q * q) : 0;
-          bend += (0.05 * Math.sin(t * r.freq[n] + r.phase[n] + x * 0.004) + (gust * 0.32 + wind * 0.05)) / r.stiff[n];
-        }
-        const rw = r.w[n];
-        const tx = x + Math.sin(bend) * h;
-        const ty = baseY - Math.cos(bend) * h;
-        const cx = x + Math.sin(bend * 0.45) * h * 0.55;
-        const cy = baseY - Math.cos(bend * 0.45) * h * 0.55;
-        g.moveTo(x - rw, baseY + 4);
-        g.quadraticCurveTo(cx - rw * 0.45, cy, tx, ty);
-        g.quadraticCurveTo(cx + rw * 0.45, cy, x + rw, baseY + 4);
-      }
-      g.fillStyle = group === 0 ? "#0a1822" : "#020508";
-      g.fill();
+    const groundWin = wins.ground;
+    if (L.moon.r > 0 && groundWin) {
+      drawMoonPath(g, {
+        x: L.moon.x - (groundWin.doc.x - groundWin.box.boxX),
+        y0: waterTop + 6,
+        y1: box.h * 0.85,
+        t,
+        strength: pathStrength * 0.8 * (1 - 0.6 * rainAmt),
+        near: Math.min(box.w * 0.14, 110 * s),
+        far: 18 * s,
+        seed: ctx.seed + 93,
+        moving,
+        scale: s,
+      });
     }
+    drawFishRings(g, fish.ground, t, s, 0.3);
+    drawMist(g, box.w, waterTop - 10 * s, box.h * 0.35, t, mistAmt(), ctx.seed + 6);
     const level = moving ? liveLevel(ground, t, f.height, f.win.ground?.y ?? 0) : (i: number) => ground.calm[i] * ground.bright[i];
     drawPop(g, ground, level, { scale: s, reflectY: waterTop + 10 * s, reflectTo: box.h * 0.7 });
     if (moving) drawRings(g, "ground", t, f.scrollY, s);
@@ -1515,6 +1550,28 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     for (const pop of [sky, stage, mid, ground]) boostCoupling(pop.field, t);
   };
 
+  /**
+   * Fish rise (and raindrops land) on whichever water is on screen: `count` rings on average,
+   * spread over the visible windows' water.
+   */
+  const riseFish = (f: HubFrame, t: number, count: number) => {
+    const open = (["stage", "mid", "ground"] as const).filter((name) => f.win[name] && wins[name]);
+    if (!open.length || !L) return;
+    let n = Math.floor(count) + (fishRng() < count % 1 ? 1 : 0);
+    while (n-- > 0) {
+      const name = open[Math.floor(fishRng() * open.length)];
+      const box = wins[name]?.box;
+      if (!box) continue;
+      const water =
+        name === "stage" ? [box.h * (L.mode === "landscape-short" ? 0.62 : 0.68) + 4, box.h - 4] : name === "mid" && bank ? [bank.waterY + 4, bank.h - 6] : [box.h * 0.42, box.h * 0.8];
+      if (water[1] - water[0] < 4) continue;
+      const list = fish[name];
+      list.push({ x: box.boxX + fishRng() * box.boxW, y: water[0] + fishRng() * (water[1] - water[0]), t });
+      while (list.length && t - list[0].t > 2.5) list.shift();
+      if (list.length > 40) list.shift();
+    }
+  };
+
   /** M4: the page says once per visit that the fireflies have taken the reader's beat. */
   const announceRhythm = () => {
     if (rhythmAnnounced) return;
@@ -1545,6 +1602,8 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       if (name === "stage") return tier < 2 ? Infinity : 30;
       return tier === 0 ? 30 : tier === 1 ? 20 : 0;
     },
+    // Drifting fireflies, their slow blinks and the river's shimmer read the same at 30 frames a second.
+    restFrameMs: (tier) => (tier === 2 ? 40 : 33),
 
     intro() {
       introPending = true;
@@ -1583,7 +1642,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
         for (const i of [COL_L, COL_R, CANOPY]) ctx.shiftStatic(i, shiftX(), shiftY());
       }
 
-      // Wind for the reeds and ripples.
+      // Wind for the ripples.
       if (t >= nextGustAt && gustX > f.width + gustWidth * 2) {
         gustWidth = f.width * (0.18 + Math.random() * 0.14);
         gustX = -gustWidth * 2;
@@ -1593,6 +1652,30 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       }
       gustX += gustSpeed * dt;
       wind += ((gustX > -gustWidth && gustX < f.width + gustWidth ? gustStrength : 0) - wind) * (1 - Math.exp(-dt * 1.5));
+
+      // The canal's own life: events start only where the reader can see them.
+      if (t - clockAt > 30) {
+        clockAt = t;
+        clock = ctx.world.clock();
+      }
+      const env: DirectorEnv = { visible: (name) => f.win[name] !== null, phase: clock.phase, weather, tier: f.tier };
+      for (const run of director.step(t, dt, env)) {
+        if (run.key === "fish") riseFish(f, t, 1);
+        else if (run.key === "synchrony") {
+          // The whole canal takes one beat: a canopy-wide driver, as after the reader's eight steady taps.
+          driver = createDriver(SYNC_PERIOD, 0, 0);
+          driverDoc = { x: f.width / 2, y: f.scrollY + f.height / 2 };
+          chorusUntil = Math.max(chorusUntil, run.end);
+          driverUntil = chorusUntil;
+          out.beat(null, "chorus");
+        }
+      }
+      const rain = director.progress("rain", t);
+      rainAmt = rain < 0 ? Math.max(0, rainAmt - dt / 4) : Math.sin(Math.PI * rain) ** 0.5;
+      if (rainAmt > 0.05) riseFish(f, t, rainAmt * dt * 9);
+      const syncing = director.progress("synchrony", t) >= 0;
+      if (syncWas && !syncing) breathAt = t;
+      syncWas = syncing;
 
       // Queued input from events (applied here, where time and the frame are known).
       for (const call of pendingCalls.splice(0)) {
@@ -1736,6 +1819,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       const live = g.live;
       drawPop(live, sky, liveLevel(sky, t, f.height, 0), { snapshot: f.page, scrollY: f.scrollY, limit: driftLimit, scale: s });
       drawRings(live, "sky", t, f.scrollY, s);
+      drawRain(live, f.width, f.height, t, rainAmt, ctx.seed);
       if (g.stage) {
         if (boatVel !== 0) {
           boatVel *= Math.exp(-dt * 0.9);
@@ -1907,7 +1991,8 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       trees = [];
       stageGeom = null;
       bank = null;
-      reeds = null;
+      shore = null;
+      shoreLit = [];
       stageArt = null;
       bankArt = null;
       mirror = null;

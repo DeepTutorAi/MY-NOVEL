@@ -1,0 +1,29 @@
+---
+// Chapter 1 opens with the morning paper's lead story, cut out: the launch the reader is about to
+// attend. Same story as the home page's front page (src/data/hizumi/newspaper.ts).
+import PressStory from "./PressStory.astro";
+import { PRESS_EDITIONS } from "../../data/hizumi/newspaper";
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/press.css";
+
+const paper = PRESS_EDITIONS.launch;
+---
+
+<section class="hz-clip" data-press data-context="chapter" aria-label={`ข่าวจาก ${paper.masthead.thai}`}>
+  <p class="hz-clip__source">
+    <span lang="ja">{paper.masthead.kanji}</span>
+    <span>{paper.dateLabel} · {paper.editionLabel}</span>
+  </p>
+  <PressStory article={paper.lead} lead warp={withBase("/assets/hizumi/images/web/press-gala-warp.webp")} />
+  <a class="hz-clip__more" href={withBase("/hizumi/")}>อ่านหนังสือพิมพ์ทั้งฉบับ →</a>
+  <dialog class="hz-fold" aria-label="อ่านข่าวนี้" data-fold-dialog>
+    <div class="hz-fold__paper" data-fold-body></div>
+    <button type="button" class="hz-btn" data-fold-close>คลี่หนังสือพิมพ์กลับ</button>
+  </dialog>
+</section>
+
+<script>
+  import { setupPress } from "../../scripts/hizumi/press";
+
+  setupPress();
+</script>

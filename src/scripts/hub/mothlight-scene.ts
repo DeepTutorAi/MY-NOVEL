@@ -71,9 +71,11 @@ import {
   type Free,
   type MothSheets,
 } from "./mothlight-paint";
-import { radialSprite } from "./scene-paint";
+import { createFlight, drawFlight, drawMoonHalo, drawNewborn, drawWildFlower, emergeShake, wildFlowers, wildOpen, type WildFlower } from "./mothlight-life";
+import { drawMist, radialSprite } from "./scene-paint";
 import { clamp, smoothstep } from "./world/geom";
 import { collectPlanes, createHubScene, KIT_DPR_CAP, staticDpr } from "./world/kit";
+import { createDirector, type DirectorEnv, type WorldEventDef } from "./world/world-core";
 import type {
   BindOptions,
   CardInfo,
@@ -111,6 +113,19 @@ const HOLD_S = 0.18;
  * (about 350 elements). They drive only the faint title rim and the resume glow, so they are
  * written at most once a second in steps of 1/16; the limiter then skips values that did not change.
  */
+/** The garden's weather, picked once a day: clear, ground mist late in the night, or a halo round the moon. */
+const WEATHER = { clear: 5, mist: 3, halo: 2 } as const;
+const MIST_PHASES = new Set(["late", "deep", "predawn"]);
+const MIST_RGB = "196,188,226";
+
+type GardenEvent = "gust" | "migration" | "emergence";
+/** A gust through the garden, a flight of moths across the moon, a luna moth leaving its cocoon. */
+const EVENTS: readonly WorldEventDef<GardenEvent>[] = [
+  { key: "gust", everyS: 70, durationS: 7, window: "stage", firstAfterS: 15 },
+  { key: "migration", everyS: 260, durationS: 24, weather: ["clear", "halo"], heavy: true, firstAfterS: 30 },
+  { key: "emergence", everyS: 900, durationS: 16, window: "mid", big: true, firstAfterS: 45 },
+];
+
 const ROOT_EVERY_S = 1;
 const ROOT_STEP = 16;
 const CARD_EVERY_S = 0.08;
@@ -240,6 +255,11 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
   };
 
   const sprite = (size: number, stops: [number, string][]) => radialSprite(size, stops, surfaces.create);
+  /** The cool glow round a wild moonflower's head. */
+  const paleGlow = sprite(64, [
+    [0, "rgba(214,226,244,0.55)"],
+    [1, "rgba(170,186,220,0)"],
+  ]);
   const glow = sprite(256, [
     [0, "rgba(255,232,190,0.9)"],
     [0.07, "rgba(246,200,138,0.6)"],
@@ -347,6 +367,19 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
   const holesV: Rect[] = [];
   const coverV: Rect[] = [];
 
+  // The garden's own life: the night clock, the day's weather and the events it plays.
+  const weather = ctx.world.weather(WEATHER);
+  let night = ctx.world.clock();
+  let nightAt = 0;
+  const director = createDirector(EVENTS, { seed: ctx.seed, force: ctx.world.forceEvent });
+  const flight = createFlight(26, createRng(ctx.seed ^ 0xf1));
+  let wild: WildFlower[] = [];
+  const mistAmt = () => (weather === "mist" && MIST_PHASES.has(night.phase) ? 1 : 0);
+  /** The gust's front across the stage (0..1 of its run) while one blows, else -1. */
+  let gust = -1;
+  /** When the resting guide next flutters its wings (scene time, s): a page beat, see step. */
+  let nextFlutterAt = range(2, 5);
+
   /* ------------------------------------------------------------ geometry helpers */
 
   const travel = (y: number) => {
@@ -392,6 +425,11 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     };
     const sd = winDoc.stage;
     stage = sd ? stageLayout(vw, sd.h, local("stage", snap.windows.stage), local("stage", snap.windows.stageHit), snap.cards, rand) : null;
+    if (stage) {
+      const stems = stage.flowers.map((fl) => fl.stem);
+      const stem = stems.length ? stems.reduce((a, b) => a + b, 0) / stems.length : stage.h * 0.4;
+      wild = wildFlowers(stage.w, stage.flowers.map((fl) => fl.x), stage.postX, stem, createRng(ctx.seed ^ 0x3ff));
+    } else wild = [];
     const md = winDoc.mid;
     if (md) {
       const box = local("mid", snap.windows.mid);
@@ -1220,6 +1258,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     lastRootAt = -1;
     cardAt.clear();
     nextChipAt = t + range(40, 90);
+    nextFlutterAt = t + range(2, 5);
   };
 
   const step = (f: HubFrame) => {
@@ -1259,6 +1298,29 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     stepSwing(swing, dt, 0.06 * noise(t * 0.25, 9.1));
     updateHand(t, dt);
     buildLights(t);
+
+    // The garden's own life: events start only where the reader can see them.
+    if (t - nightAt > 30) {
+      nightAt = t;
+      night = ctx.world.clock();
+    }
+    const env: DirectorEnv = { visible: (name) => f.win[name] !== null, phase: night.phase, weather, tier: f.tier };
+    director.step(t, dt, env);
+    const gustWas = gust;
+    gust = director.progress("gust", t);
+    // The resting guide flutters now and then, and as each gust starts. A page beat drives it,
+    // so no CSS animation runs on its wings between flutters.
+    if (t >= nextFlutterAt || (gust >= 0 && gustWas < 0)) {
+      out.beat(null, "flutter");
+      nextFlutterAt = t + range(7, 13);
+    }
+    if (gust >= 0 && stage && winDoc.stage) {
+      // The gust lifts pollen off the bed as it passes, and pushes the moths in the open along.
+      const fx = (gust * 1.4 - 0.2) * stage.w;
+      const v = view("stage", fx, stage.bedY - stage.h * 0.2);
+      if (v && inView(v.y) && Math.random() < dt * 30) emitDust(v.x + (Math.random() - 0.5) * 40, v.y - Math.random() * stage.h * 0.3, 60, -10, span * 0.5, MAX_DUST[f.tier]);
+      for (const m of moths) if (!m.far && m.phase === "fly") m.x += 26 * dt * Math.sin(Math.PI * gust);
+    }
 
     const tier = f.tier;
     pointerMoths = moths.filter((m) => m.goal === "pointer").length;
@@ -1473,7 +1535,11 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
           g.rect(0, y - half - 1, W, horizon - (y - half - 1));
           g.clip();
         }
+        if (weather === "halo") drawMoonHalo(g, moon.x, y, moon.r, 1);
         g.drawImage(moonArt.s.canvas, moon.x - half, y - half, moonArt.size, moonArt.size);
+        // A flight of moths crossing in front of the moon.
+        const flightP = still ? -1 : director.progress("migration", clock);
+        if (flightP >= 0) drawFlight(g, flight, { p: flightP, t: clock, mx: moon.x, my: y, mr: moon.r, W, scale: clamp(moon.r / 22, 0.7, 1.3) });
         if (cut) g.restore();
       }
     }
@@ -1596,11 +1662,18 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
     const reach = clamp(L.h * 2.4, 160, 480);
+    // A gust bends the bed as its front passes.
+    const gustBend = (x: number) => (gust < 0 ? 0 : 0.22 * Math.exp(-(((x / Math.max(1, L.w) - (gust * 1.4 - 0.2)) / 0.12) ** 2)));
     const sway = 0.04 * Math.sin(t * 0.9);
+    // Wild moonflowers open with the night, behind the novels' own.
+    for (const fl of wild) {
+      const warm = falloff(Math.hypot(fl.x - lp.x, L.bedY - fl.stem - lp.y), reach) * light;
+      drawWildFlower(g, fl, L.bedY, wildOpen(night.night, fl.wakes) * 0.85, warm, sway * (0.5 + fl.lean) + gustBend(fl.x), paleGlow);
+    }
     for (const fl of L.flowers) {
       const open = blooms.get(fl.slug) ?? 0;
       const warm = falloff(Math.hypot(fl.x - lp.x, L.bedY - fl.stem - lp.y), reach) * light;
-      const head = stageFlower(g, fl.x, L.bedY, fl.stem, fl.lean, open, warm, fl.locked, fl.locked ? 0 : sway * (0.5 + fl.lean));
+      const head = stageFlower(g, fl.x, L.bedY, fl.stem, fl.lean, open, warm, fl.locked, fl.locked ? 0 : sway * (0.5 + fl.lean) + gustBend(fl.x));
       if (fl.locked) gate(g, fl.x + 2, L.bedY, clamp(L.h * 0.12, 7, 16));
       if (finishedSlugs.has(fl.slug)) {
         resident.depth = 0.82;
@@ -1630,6 +1703,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     lantern(g, L.size, swing.spin, light);
     g.restore();
     glowAt(g, lp.x, lp.y, clamp(Math.min(lp.y, L.h - lp.y) * 0.95, 16, 120), 0.62 * light);
+    drawMist(g, L.w, L.bedY - L.h * 0.22, L.h * 0.32, t, mistAmt(), ctx.seed + 7, MIST_RGB);
   };
 
   const drawMid = (g: Ctx, f: HubFrame, t: number) => {
@@ -1643,11 +1717,17 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     glowAt(g, M.lamp.x, M.lamp.y, clamp(Math.min(M.lamp.y, M.h - M.lamp.y) * 0.95, 16, 110), 0.55 * fl);
     lowLantern(g, M.lamp.x, M.lamp.y + clamp(M.h * 0.1, 8, 18), clamp(M.h * 0.09, 8, 18), fl);
     const accents = snap.cards.filter((c) => c.kind === "upcoming").map((c) => c.accent || "#b9e3c6");
+    // A luna moth working out of the first cocoon, then climbing away.
+    const emerge = f.still ? -1 : director.progress("emergence", t);
     M.cocoons.forEach((c, i) => {
-      cocoon(g, c.x, M.branchY, c.y, clamp(M.h * 0.07, 7, 15), Math.sin(t * 0.6 + i * 1.9), 0.75 + 0.25 * Math.sin(t * 0.45 + i), mixAccent(accents[i] ?? "#b9e3c6"));
+      const shake = i === 0 && emerge >= 0 ? emergeShake(emerge, t) : 0;
+      cocoon(g, c.x, M.branchY, c.y, clamp(M.h * 0.07, 7, 15), Math.sin(t * 0.6 + i * 1.9) + shake, 0.75 + 0.25 * Math.sin(t * 0.45 + i), mixAccent(accents[i] ?? "#b9e3c6"));
     });
+    const first = M.cocoons[0];
+    if (first && emerge >= 0) drawNewborn(g, { p: emerge, t, x: first.x, y: first.y, top: 0, scale: clamp(M.h * 0.006, 0.7, 1.4), glow });
     hungIn(g, "mid", M.w, M.h, t);
     restingOn(g, "mid", k, f.tier);
+    drawMist(g, M.w, M.groundY - M.h * 0.2, M.h * 0.3, t, mistAmt(), ctx.seed + 8, MIST_RGB);
   };
 
   const drawGround = (g: Ctx, f: HubFrame, t: number) => {
@@ -1667,6 +1747,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     lowLantern(g, G0.lamp.x, G0.lamp.y + clamp(G0.h * 0.06, 9, 18), clamp(G0.h * 0.055, 9, 18), fl);
     hungIn(g, "ground", G0.w, G0.h, t);
     restingOn(g, "ground", k, f.tier);
+    drawMist(g, G0.w, G0.ridgeY - G0.h * 0.14, G0.h * 0.22, t, mistAmt(), ctx.seed + 9, MIST_RGB);
   };
 
   const draw = (f: HubFrame, gs: HubContexts, still: boolean) => {
@@ -1881,6 +1962,8 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       if (name === "mid") return tier === 0 ? 30 : tier === 1 ? 20 : 10;
       return tier === 0 ? 20 : tier === 1 ? 12 : 6;
     },
+    // Wing beats (3-6 Hz from twelve sprite frames) still read smoothly at 30 frames a second.
+    restFrameMs: (tier) => (tier === 2 ? 40 : 33),
     dispose() {
       // Drop every plane's backing store so the hidden theme container holds no pixels; the
       // next mount sizes and paints them again.

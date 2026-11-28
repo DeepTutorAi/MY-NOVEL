@@ -44,7 +44,7 @@ describe("Fiction hub visual contract", () => {
     assert.match(locked, /ยังไม่เปิดให้อ่าน/);
   });
 
-  it("announces Hizumi (left) then Ruin (right) as upcoming cards that open nothing", () => {
+  it("announces Hizumi (left) then Ruin (right) as upcoming cards; only Hizumi opens, and only its gate", () => {
     const upcomingCard = readProjectFile("src/components/_shared/UpcomingNovelCard.astro");
     const hub = readProjectFile("src/pages/index.astro");
 
@@ -52,7 +52,14 @@ describe("Fiction hub visual contract", () => {
       UPCOMING_NOVELS.map((novel) => novel.slug),
       ["hizumi", "ruin"],
     );
-    assert.doesNotMatch(upcomingCard, /<a\b|href=\{|data-novel-slug/);
+    // Author decision 2026-11-24: Hizumi stays a "coming soon" card but opens its password gate.
+    assert.deepEqual(
+      UPCOMING_NOVELS.map((novel) => ("opens" in novel ? novel.opens : null)),
+      ["/hizumi/", null],
+    );
+    assert.match(upcomingCard, /novel\.opens \? "a" : "article"/);
+    assert.doesNotMatch(upcomingCard, /data-novel-slug/);
+    assert.match(upcomingCard, /data-upcoming-slug/);
     assert.match(upcomingCard, /เร็วๆ นี้/);
     for (const novel of UPCOMING_NOVELS) {
       const imagePath = `public${novel.heroImage}`;

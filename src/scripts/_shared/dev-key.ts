@@ -8,6 +8,7 @@ export const DEV_BYPASS_KEYS = [
   "hvitveldt:extra-bypassed",
   "tsukinomi:extra-bypassed",
   "kusabi:extra-bypassed",
+  "hzm:extra-bypassed",
 ] as const;
 
 export interface DevBypassStorage {

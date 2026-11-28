@@ -28,6 +28,10 @@ ${guestNamesCore.replace(/^export /gm, "")}
     migrate: (profiles) => migrateProfiles(profiles, retired, names, Math.random),
   };
 })();`;
+
+// The hero counts the stories on the shelf, so a new novel updates it.
+const THAI_COUNTS = ["", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า", "สิบ"];
+const storyCount = THAI_COUNTS[NOVELS.length] || String(NOVELS.length);
 ---
 
 <HubLayout
@@ -89,7 +93,7 @@ ${guestNamesCore.replace(/^export /gm, "")}
     <section class="hub-hero">
       <div class="hub-title-group">
         <h1 id="hub-title">Pii-chan Dechalert</h1>
-        <p>สี่เรื่อง สี่บรรยากาศ และพื้นที่อ่านเดียวกันสำหรับกลับไปยังโลกที่ยังค้างอยู่</p>
+        <p>{storyCount}เรื่อง {storyCount}บรรยากาศ และพื้นที่อ่านเดียวกันสำหรับกลับไปยังโลกที่ยังค้างอยู่</p>
       </div>
 
       <div class="hub-side-col">
@@ -108,7 +112,7 @@ ${guestNamesCore.replace(/^export /gm, "")}
     </div>
 
     <section class="hub-library" aria-label="รายการนิยาย">
-      {NOVELS.map((novel) => <NovelCard novel={novel} />)}
+      {NOVELS.map((novel, index) => <NovelCard novel={novel} eager={index < 2} />)}
       <HubWindow name="mid" />
       {UPCOMING_NOVELS.map((novel) => <UpcomingNovelCard novel={novel} />)}
     </section>

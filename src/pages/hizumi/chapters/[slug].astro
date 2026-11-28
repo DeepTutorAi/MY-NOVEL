@@ -1,0 +1,44 @@
+---
+import { getCollection, render } from "astro:content";
+import HizumiChapterLayout from "../../../layouts/hizumi/HizumiChapterLayout.astro";
+import ActCutscene from "../../../components/hizumi/ActCutscene.astro";
+import PressClipping from "../../../components/hizumi/PressClipping.astro";
+import Newspaper from "../../../components/hizumi/Newspaper.astro";
+import { ACT_OPENERS, chapterEntryId } from "../../../data/hizumi/entries";
+import { HIZUMI_CHARACTERS, HIZUMI_PROTAGONIST_ID } from "../../../data/hizumi/characters";
+import { withBase } from "../../../utils/base-path";
+
+export async function getStaticPaths() {
+  const chapters = (await getCollection("hizumiChapters")).sort((a, b) => a.data.number - b.data.number);
+  return chapters.map((entry, index) => ({ params: { slug: entry.id }, props: { entry, prev: chapters[index - 1], next: chapters[index + 1] } }));
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const { number, kicker, title, act, readingMinutes } = entry.data;
+const link = (other: typeof entry | undefined) =>
+  other ? { href: withBase(`/hizumi/chapters/${other.id}/`), label: other.data.title, kicker: other.data.kicker } : undefined;
+// The protagonist's card is open from the start, so finishing her first chapter announces only the others.
+const reveals = HIZUMI_CHARACTERS.filter((person) => person.firstChapter === number && person.id !== HIZUMI_PROTAGONIST_ID)
+  .map((person) => person.nameTh)
+  .join(", ");
+const cutsceneAct = ACT_OPENERS[number];
+---
+
+<HizumiChapterLayout
+  entryId={chapterEntryId(number)}
+  kind="chapters"
+  number={number}
+  kicker={kicker}
+  title={title}
+  act={act}
+  readingMinutes={readingMinutes}
+  prev={link(prev)}
+  next={number === 12 ? { href: withBase("/hizumi/extra/"), label: "ตอนพิเศษ", kicker: "หลังจากนั้น" } : link(next)}
+  reveals={reveals || undefined}
+>
+  {cutsceneAct && <ActCutscene slot="cutscene" act={cutsceneAct} label={`${kicker} ${title}`} />}
+  {number === 1 && <PressClipping slot="before" />}
+  <Content />
+  {number === 12 && <Newspaper slot="after" edition="aftermath" context="chapter" />}
+</HizumiChapterLayout>

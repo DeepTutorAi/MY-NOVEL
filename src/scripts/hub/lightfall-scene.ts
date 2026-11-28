@@ -23,6 +23,8 @@ import {
   THREAD_FADE_PX,
   THREAD_LAG,
   clampLateral,
+  cometNight,
+  COMET_NIGHTS,
   computeLayout,
   createNodes,
   createPairGrid,
@@ -56,6 +58,7 @@ import {
 } from "./lightfall-core";
 import type { Figure, LightfallLayout, PairGrid, Ripple, RibbonPath, RibbonSpec, Spring, TwistState } from "./lightfall-core";
 import { createLoom } from "./lightfall-loom";
+import { createDirector, type DirectorEnv, type WorldEventDef } from "./world/world-core";
 import type {
   BindOptions,
   CardInfo,
@@ -76,6 +79,12 @@ import type {
 
 /** The star sky: one static plane at parallax 0.12, tiled vertically by the scene (see wrapSky). */
 const STATICS = [{ parallax: 0.12 }];
+
+type SkyEvent = "eclipse";
+/** The source of the light dims for a while, the stars come out, then the light rushes back down. */
+const EVENTS: readonly WorldEventDef<SkyEvent>[] = [{ key: "eclipse", everyS: 600, durationS: 22, big: true, firstAfterS: 40 }];
+/** The loom weaves one pass of its own cloth this often (s). */
+const LOOM_PASS_S = 22;
 const LOW = 3;
 const NODE_CAP = 96;
 const DUST_CAP = 260;
@@ -262,6 +271,22 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
   const shootingStars: ShootingStar[] = Array.from({ length: 3 }, () => ({ active: false, x: 0, y: 0, length: 0, speed: 0, angle: 0, age: 0, life: 1, glint: false }));
   const pulse = { active: false, ribbon: 0, d: 0, end: 0 };
   const twist: TwistState = { thickness: 1, fold: 0 };
+
+  // The sky's own life: the night clock, the comet's visits and the source's eclipse.
+  let clock = ctx.world.clock();
+  let clockAt = 0;
+  const director = createDirector(EVENTS, { seed: ctx.seed, force: ctx.world.forceEvent });
+  const comet = ctx.world.forceEvent === "comet" ? 2 : cometNight(ctx.now);
+  /** The comet's cool, soft light (made only on its nights). */
+  const cometSoft = comet >= 0 ? radialSprite(64, [[0, "rgba(240,244,255,1)"], [0.3, "rgba(206,220,255,0.42)"], [1, "rgba(170,196,255,0)"]], make) : null;
+  /** 0..1 how far the eclipse has dimmed the ribbons right now. */
+  let eclipse = 0;
+  let eclipseWas = false;
+  let loomPassAt = 6;
+  /** Star koi in the pool: phase offsets and speeds, and where a tap last called them. */
+  const koiRng = createRng(ctx.seed ^ 0x401);
+  const koi = [0, 1, 2].map((k) => ({ phase: k * 2.1 + koiRng() * 0.6, speed: 0.17 + koiRng() * 0.08, size: 0.85 + koiRng() * 0.3 }));
+  let koiCall: { x: number; y: number; at: number } | null = null;
   const lantern = { x: 0, y: 0, on: false, intensity: 0, movedAt: -10, lingerUntil: -1, mouse: true };
   const glow = new Map<string, { value: number; written: number; at: number; bumpAt: number }>();
   const pt: Vec = { x: 0, y: 0 };
@@ -600,6 +625,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     const py = y !== undefined && win ? y - win.y : pool.cy;
     addRing("stage", px, py, pool.rx * 0.9);
     frozenRing = { x: px, y: py };
+    koiCall = { x: px, y: py, at: simTime };
     if (win) wave(win.x + pool.cx, win.y + Math.max(0, pool.cy - pool.ry), false, f.width * 1.2);
   };
 
@@ -657,6 +683,26 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     if (introPending) {
       introPending = false;
       introAt = t;
+    }
+
+    // The sky's own life: the source dims in an eclipse, then the light rushes back down all three falls.
+    if (t - clockAt > 30) {
+      clockAt = t;
+      clock = ctx.world.clock();
+    }
+    const env: DirectorEnv = { visible: (name) => f.win[name] !== null, phase: clock.phase, weather: "clear", tier: f.tier };
+    director.step(t, dt, env);
+    const ep = director.progress("eclipse", t);
+    eclipse = ep < 0 ? Math.max(0, eclipse - dt / 1.2) : smoothstep(0, 0.25, ep) * (1 - smoothstep(0.8, 1, ep));
+    if (eclipseWas && ep < 0 && ribbons.length) {
+      const top = ribbons[0];
+      const i = top.i0;
+      if (top.i1 > i) wave(top.x[i], top.y[i], false, f.width * 1.4);
+    }
+    eclipseWas = ep >= 0;
+    if (t >= loomPassAt) {
+      loomPassAt = t + LOOM_PASS_S;
+      if (f.win.mid) loom.shuttle(null, t, false);
     }
 
     // Scroll: the canvas threads hide during fast scrolling (8.4 item 28); speed changes kick the springs.
@@ -941,38 +987,49 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
 
   /**
    * The ribbons' soft glow: the glow sprite stamped along each ribbon on the 1/3 canvas (spacing
-   * about half its radius, alpha scaled to the spacing so every tier gives the same soft light),
+   * about three quarters of its radius, alpha scaled to the spacing so every tier gives the same soft light),
    * then the whole low canvas stretched back once, so no edge or seam can show.
    */
-  const drawGlow = (g: Ctx, t: number, tier: 0 | 1 | 2) => {
+  /** Frames since the glow layer was last stamped. */
+  let glowAge = 0;
+
+  const drawGlow = (g: Ctx, t: number, tier: 0 | 1 | 2, scrollVel: number) => {
     if (!low || !L) return;
-    const lg = low.g;
-    lg.setTransform(1, 0, 0, 1, 0, 0);
-    lg.clearRect(0, 0, low.canvas.width, low.canvas.height);
-    lg.setTransform(1 / LOW, 0, 0, 1 / LOW, 0, 0);
-    lg.globalCompositeOperation = "lighter";
-    const peak = L.compact ? 0.2 : 0.24;
-    const pad = L.compact ? 7 : 10;
-    const sparse = tier === 2 ? 2 : 1;
-    ribbons.forEach((rb, index) => {
-      if (rb.i1 <= rb.i0) return;
-      const breathe = peak * (0.86 + 0.14 * Math.sin(t * 0.7 + index * 2.1));
-      const per = rb.path.length / Math.max(1, rb.path.n - 1);
-      let i = rb.i0;
-      while (i <= rb.i1) {
-        const radius = rb.width[i] * 1.5 + pad;
-        const stride = Math.max(sparse, Math.round((radius * 0.5) / per));
-        const fade = rb.path.fade[i];
-        if (fade > 0.02) {
-          lg.globalAlpha = clamp(((breathe * fade * (0.4 + 0.6 * Math.abs(rb.cosT[i])) * stride * per) / radius) * 0.9, 0, 1);
-          lg.drawImage(glowSprite, rb.x[i] - radius, rb.y[i] - radius, radius * 2, radius * 2);
+    // The glow is a slow soft blur: while the page rests it is stamped every other frame (every
+    // third below tier 0), and every frame while it scrolls, so it never trails the threads.
+    glowAge++;
+    if (stillMode || Math.abs(scrollVel) > 20 || glowAge >= (tier === 0 ? 2 : 3)) {
+      glowAge = 0;
+      const lg = low.g;
+      lg.setTransform(1, 0, 0, 1, 0, 0);
+      lg.clearRect(0, 0, low.canvas.width, low.canvas.height);
+      lg.setTransform(1 / LOW, 0, 0, 1 / LOW, 0, 0);
+      lg.globalCompositeOperation = "lighter";
+      const peak = L.compact ? 0.2 : 0.24;
+      const pad = L.compact ? 7 : 10;
+      const sparse = tier === 2 ? 2 : 1;
+      ribbons.forEach((rb, index) => {
+        if (rb.i1 <= rb.i0) return;
+        const breathe = peak * (0.86 + 0.14 * Math.sin(t * 0.7 + index * 2.1));
+        const per = rb.path.length / Math.max(1, rb.path.n - 1);
+        let i = rb.i0;
+        while (i <= rb.i1) {
+          const radius = rb.width[i] * 1.5 + pad;
+          // Stamps three quarters of a radius apart: the sprite is wide and soft, and the alpha
+          // below is scaled by the spacing, so the light is the same from a third fewer stamps.
+          const stride = Math.max(sparse, Math.round((radius * 0.75) / per));
+          const fade = rb.path.fade[i];
+          if (fade > 0.02) {
+            lg.globalAlpha = clamp(((breathe * fade * (0.4 + 0.6 * Math.abs(rb.cosT[i])) * stride * per) / radius) * 0.9, 0, 1);
+            lg.drawImage(glowSprite, rb.x[i] - radius, rb.y[i] - radius, radius * 2, radius * 2);
+          }
+          i += stride;
         }
-        i += stride;
-      }
-    });
-    lg.globalAlpha = 1;
-    drawLights(lg, 0.7);
-    lg.globalCompositeOperation = "source-over";
+      });
+      lg.globalAlpha = 1;
+      drawLights(lg, 0.7);
+      lg.globalCompositeOperation = "source-over";
+    }
     g.globalCompositeOperation = "lighter";
     g.imageSmoothingEnabled = true;
     g.drawImage(low.canvas, 0, 0, low.canvas.width * LOW, low.canvas.height * LOW);
@@ -990,6 +1047,64 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
         g.stroke();
       }
     }
+  };
+
+  /**
+   * The visiting comet, high in the right gutter on wide screens (on narrow ones, whose header
+   * leaves no sky, over the star pool's window while it shows): a soft coma round a bright head,
+   * a broad curving dust tail and a faint straight ion tail, both streaming away from the light's
+   * source; a step further each night, brightest midway.
+   */
+  const drawComet = (g: Ctx, f: HubFrame, raw: number, t: number) => {
+    if (!cometSoft) return;
+    const s = f.page;
+    const right = s.shell.x + s.shell.w;
+    const gutter = s.viewport.w - right;
+    const night = comet / Math.max(1, COMET_NIGHTS - 1);
+    const peak = 0.7 + 0.3 * Math.sin((Math.PI * (comet + 0.5)) / COMET_NIGHTS);
+    const wide = gutter > 80;
+    const k = wide ? 1 : 0.6;
+    const pool = wide ? null : f.win.stage;
+    if (!wide && !pool) return;
+    // On the outer side of the gutter's ribbons, the tail rising steeply past them.
+    const x = pool ? pool.x + pool.w * (0.66 + 0.16 * night) : right + gutter * (0.62 + 0.2 * night);
+    const y = pool ? pool.y + pool.h * 0.22 : f.height * (0.14 + 0.08 * night) - raw;
+    const len = wide ? Math.min(gutter * 1.7, 280) : 110;
+    if (y < -len || y > f.height + 60) return;
+    const ang = (wide ? -1.95 : -2.8) + 0.1 * night;
+    const dx = Math.cos(ang);
+    const dy = Math.sin(ang);
+    const a = peak * (stillMode ? 1 : 0.94 + 0.06 * Math.sin(t * 1.3));
+    g.globalCompositeOperation = "lighter";
+    // The ion tail: faint, straight and bluish.
+    const ix = x + Math.cos(ang - 0.07) * len * 1.15;
+    const iy = y + Math.sin(ang - 0.07) * len * 1.15;
+    const ion = g.createLinearGradient(x, y, ix, iy);
+    ion.addColorStop(0, `rgba(170,200,255,${(0.38 * a).toFixed(3)})`);
+    ion.addColorStop(1, "rgba(170,200,255,0)");
+    g.strokeStyle = ion;
+    g.lineWidth = 1.4 * k;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(ix, iy);
+    g.stroke();
+    // The dust tail: soft light laid along a gentle curve, widening and fading away from the head.
+    const steps = 24;
+    for (let i = steps; i >= 1; i--) {
+      const u = i / steps;
+      const bend = len * 0.12 * u * u;
+      const r = (5 + 30 * u) * k;
+      g.globalAlpha = 0.32 * Math.pow(1 - u, 1.1) * a;
+      g.drawImage(cometSoft, x + dx * len * u - dy * bend - r, y + dy * len * u + dx * bend - r, r * 2, r * 2);
+    }
+    // The coma and the head.
+    const cr = 26 * k;
+    g.globalAlpha = 0.6 * a;
+    g.drawImage(cometSoft, x - cr, y - cr, cr * 2, cr * 2);
+    g.globalAlpha = a;
+    g.drawImage(flare, x - 9 * k, y - 9 * k, 18 * k, 18 * k);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
   };
 
   const drawShootingStar = (g: Ctx, s: ShootingStar) => {
@@ -1191,12 +1306,14 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     g.globalCompositeOperation = "lighter";
     const raw = f.staticY[0] ?? 0;
     const off = raw % period;
+    // In an eclipse of the source the stars come out brighter.
+    const starLift = 1 + 0.7 * eclipse;
     for (const tw of twinkles) {
       let y = tw.y - off;
       if (y < -20) y += period;
       if (y > H + 20) continue;
       if (visibleCover(f.page, tw.x, y)) continue;
-      g.globalAlpha = clamp(tw.base * (0.55 + 0.45 * Math.sin(t * tw.rate + tw.phase)), 0, 1);
+      g.globalAlpha = clamp(tw.base * starLift * (0.55 + 0.45 * Math.sin(t * tw.rate + tw.phase)), 0, 1);
       g.drawImage(flare, tw.x - tw.size / 2, y - tw.size / 2, tw.size, tw.size);
     }
     g.globalAlpha = 1;
@@ -1235,11 +1352,17 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     }
 
     if (!stillMode) for (const s of shootingStars) if (s.active) drawShootingStar(g, s);
+    if (comet >= 0) drawComet(g, f, raw, t);
 
-    drawGlow(g, t, f.tier);
+    // The eclipse dims the falls to a silver trace.
+    const lightK = 1 - 0.72 * eclipse;
+    g.globalAlpha = lightK;
+    drawGlow(g, t, f.tier, f.scrollVel);
+    g.globalAlpha = lightK;
     drawThreads(g);
+    g.globalAlpha = 1;
     g.globalCompositeOperation = "lighter";
-    drawLights(g, 1);
+    drawLights(g, lightK);
 
     // Gold dust falling along the ribbons.
     const dustCount = Math.min(DUST_CAP, Math.round(L.maxDust * DUST_SHARE[f.tier]));
@@ -1411,6 +1534,85 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     g.globalAlpha = 1;
   };
 
+  /**
+   * Star koi: three fish of starlight swimming slow loops in the pool (a warm body broad behind
+   * the head and thin to a fan tail, two swept fins, a star at each joint); a tap calls them
+   * toward it for a few seconds.
+   */
+  const drawKoi = (g: Ctx, p: ReturnType<typeof poolGeom>, t: number) => {
+    const call = koiCall && !stillMode && t - koiCall.at < 4 ? koiCall : null;
+    const pts: Vec[] = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
+    g.globalCompositeOperation = "lighter";
+    for (const k of koi) {
+      const pull = call ? 0.45 * (1 - (t - call.at) / 4) : 0;
+      // Joints a steady distance apart along the path, so a fish keeps its length through the turns.
+      let tt = (stillMode ? 12 : t) * k.speed + k.phase;
+      for (let n = 0; n < 7; n++) {
+        let x = p.cx + p.rx * 0.62 * Math.sin(tt);
+        let y = p.cy + p.ry * 0.42 * Math.sin(tt * 1.7 + k.phase * 0.5);
+        if (call) {
+          x += (call.x - x) * pull;
+          y += (call.y - y) * pull;
+        }
+        pts[n].x = x;
+        pts[n].y = y;
+        const speed = Math.hypot(p.rx * 0.62 * Math.cos(tt), p.ry * 0.42 * 1.7 * Math.cos(tt * 1.7 + k.phase * 0.5));
+        tt -= Math.min(0.2, (9 * k.size) / Math.max(1, speed));
+      }
+      // The body: warm light along the spine in three round-capped strokes, so it is broad behind
+      // the head and thin toward the tail (a few strokes, not a sprite per step: it is drawn every frame).
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      for (const [last, width, alpha] of [
+        [6, 2.6, 0.22],
+        [4, 5.2, 0.16],
+        [2, 8.4, 0.12],
+      ] as const) {
+        g.strokeStyle = `rgba(255,206,128,${alpha})`;
+        g.lineWidth = width * k.size;
+        g.beginPath();
+        for (let n = 0; n <= last; n++) (n ? g.lineTo(pts[n].x, pts[n].y) : g.moveTo(pts[n].x, pts[n].y));
+        g.stroke();
+      }
+      g.lineCap = "butt";
+      g.lineJoin = "miter";
+      const neck = pts[1];
+      const hd = Math.hypot(neck.x - pts[0].x, neck.y - pts[0].y) || 1;
+      const hx = (neck.x - pts[0].x) / hd;
+      const hy = (neck.y - pts[0].y) / hd;
+      const fin = 5 * k.size;
+      const a = pts[5];
+      const b = pts[6];
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const ux = (b.x - a.x) / d;
+      const uy = (b.y - a.y) / d;
+      const tl = 8 * k.size;
+      g.strokeStyle = "rgba(255,236,196,0.3)";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      pts.forEach((q, n) => (n ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+      // Two fins swept back from the neck.
+      g.moveTo(neck.x, neck.y);
+      g.lineTo(neck.x + (hx - hy) * fin, neck.y + (hy + hx) * fin);
+      g.moveTo(neck.x, neck.y);
+      g.lineTo(neck.x + (hx + hy) * fin, neck.y + (hy - hx) * fin);
+      // A fan tail in two curved lobes.
+      g.moveTo(b.x, b.y);
+      g.quadraticCurveTo(b.x + (ux - uy) * tl * 0.5, b.y + (uy + ux) * tl * 0.5, b.x + ux * tl - uy * tl * 0.75, b.y + uy * tl + ux * tl * 0.75);
+      g.moveTo(b.x, b.y);
+      g.quadraticCurveTo(b.x + (ux + uy) * tl * 0.5, b.y + (uy - ux) * tl * 0.5, b.x + ux * tl + uy * tl * 0.75, b.y + uy * tl - ux * tl * 0.75);
+      g.stroke();
+      // Stars at the head, the middle and the root of the tail.
+      for (const n of [0, 3, 6]) {
+        const s = (n === 0 ? 8 : 5.5 - n * 0.55) * k.size;
+        g.globalAlpha = n === 0 ? 0.95 : 0.62 - n * 0.06;
+        g.drawImage(flare, pts[n].x - s / 2, pts[n].y - s / 2, s, s);
+      }
+      g.globalAlpha = 1;
+    }
+    g.globalCompositeOperation = "source-over";
+  };
+
   const drawPool = (f: HubFrame, g: Ctx, t: number) => {
     const p = poolGeom(f);
     paintPool(f, p);
@@ -1520,6 +1722,7 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       const b = poolFigureBox(p, i, cards.length);
       drawFigure(g, c, fig, b.x, b.y, b.w, b.h, figureK(c, t), true, traceOf(c, t));
     });
+    drawKoi(g, p, t);
     g.globalCompositeOperation = "lighter";
     // Ripples on the water: rings flattened onto the surface.
     g.strokeStyle = "rgba(255,226,170,0.9)";
@@ -1720,6 +1923,8 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
       }
     }
     loom.feedFrom(fx, fy);
+    // Tonight's cloth grows with the night: empty at dusk, full by dawn.
+    loom.ambient(clock.night);
     loom.draw(g, t, stillMode);
   };
 
@@ -1855,11 +2060,14 @@ function build(ctx: HubBuildContext, planes: HubPlanes): HubSceneHooks {
     intro() {
       introPending = true;
     },
-    windowHz(name, tier) {
-      if (name === "stage") return tier === 0 ? 30 : tier === 1 ? 20 : 15;
+    windowHz(name, tier, resting) {
+      // The pool's koi, falls and sheen move slowly: half the rate while the page rests.
+      if (name === "stage") return tier === 0 ? (resting ? 15 : 30) : tier === 1 ? (resting ? 12 : 20) : 15;
       if (name === "mid") return tier < 2 ? 30 : 0;
       return tier === 0 ? 30 : tier === 1 ? 20 : 0;
     },
+    // Twinkles, slow ribbons and the dust along them read the same at 25 frames a second.
+    restFrameMs: (tier) => (tier === 2 ? 50 : 40),
     dispose() {
       lastFrame = null;
       loom.dispose();

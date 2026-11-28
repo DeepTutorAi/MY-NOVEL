@@ -4,9 +4,11 @@ import { describe, it } from "node:test";
 import {
   CHANGE_GAP_MS,
   DOWN_FRAMES,
+  DOWN_HOLD_MS,
   DROP_WINDOW,
   UP_HOLD_MS,
   createGovernor,
+  percentileAbove,
   startTier,
 } from "./quality-core";
 import type { Governor } from "./types";
@@ -48,6 +50,16 @@ describe("governor", () => {
     t = feed(g, 1, 8, t);
     assert.equal(g.tier, 1);
     assert.ok(t > 0);
+  });
+
+  it("holds slow draws for DOWN_HOLD_MS rather than 90 frames when frames are far apart", () => {
+    const g = createGovernor(0);
+    // 25 frames a second (a resting scene), every draw 8 ms.
+    let t = feed(g, 30, 8, 20_000, 40);
+    assert.equal(g.tier, 0, "not after 1.2 s");
+    t = feed(g, Math.ceil(DOWN_HOLD_MS / 40), 8, t, 40);
+    assert.equal(g.tier, 1, "within the hold, long before 90 frames (3.6 s) would pass");
+    assert.ok(DOWN_HOLD_MS === 1500 && DOWN_FRAMES === 90, "the same 1.5 s as 90 frames at 60 frames a second");
   });
 
   it("does not step down on a short spike", () => {
@@ -125,5 +137,20 @@ describe("governor", () => {
     assert.equal(s.drawMsP95, 10);
     assert.ok(s.drawMsEma > 1 && s.drawMsEma < 10);
     assert.equal(s.tier, 0);
+  });
+});
+
+describe("percentileAbove", () => {
+  it("answers as the sorted percentile would, without sorting", () => {
+    const sortedPick = (v: number[], p: number) => [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(p * v.length))];
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let trial = 0; trial < 200; trial++) {
+      const n = 1 + Math.floor(rand() * 130);
+      const values = Array.from({ length: n }, () => Math.round(rand() * 40));
+      const p = [0.5, 0.9, 0.95, 1][trial % 4];
+      for (const x of [0, 10, 16.7, 25, 40, 41]) assert.equal(percentileAbove(values, p, x), sortedPick(values, p) > x, `n ${n}, p ${p}, x ${x}`);
+    }
+    assert.equal(percentileAbove([], 0.9, 1), false);
   });
 });

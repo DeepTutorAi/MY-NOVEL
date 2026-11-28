@@ -416,17 +416,12 @@
   pointer-events: none;
 }
 
-:root[data-hub-theme="constellation"] .hub-theme-btn::before {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  content: "";
-  background:
-    linear-gradient(180deg, transparent, #f2d58a) 3px 3px / 1.5px 8px no-repeat,
-    linear-gradient(180deg, transparent, #fff1c8) 7.25px 0 / 1.5px 13px no-repeat,
-    linear-gradient(180deg, transparent, #f2d58a) 11.5px 5px / 1.5px 8px no-repeat,
-    radial-gradient(circle, #0a0c18 0 8px, transparent 8.5px);
-  pointer-events: none;
+/* A star with two strands of light falling from it. */
+:root[data-hub-theme="constellation"] .hub-theme-btn > span:first-child {
+  border-color: transparent;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23e0b46a' stroke-linecap='round'%3E%3Cpath d='M10.4 5.6C7.4 7.3 4.9 10.2 3 14.2' stroke-width='1.2'/%3E%3Cpath d='M12.2 7.2c-2.5 1.8-4.5 4.2-5.9 7.2' stroke-opacity='.55' stroke-width='.9'/%3E%3Cpath d='M11.5.8l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z' fill='%23fff1c8' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  box-shadow: none;
 }
 
 /* Guide: ดาวนำทาง, a small four-point star with a short comet tail. */

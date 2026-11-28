@@ -9,6 +9,9 @@ import { remarkHand } from "./src/plugins/remark-hand.mjs";
 import { journalClassName } from "./src/plugins/remark-journal-kind.mjs";
 import { SEA_CLOSED } from "./src/scripts/sea/seal-core.mjs";
 import { sealSeaPages } from "./src/scripts/sea/seal-pages.mjs";
+import { rehypeHizumiScenes, remarkHizumiScenes } from "./src/plugins/hizumi-scenes.mjs";
+import { HIZUMI_CLOSED } from "./src/scripts/hizumi/seal-core.mjs";
+import { sealHizumiPages } from "./src/scripts/hizumi/seal-pages.mjs";
 
 const isGitHubPagesBuild = process.env.GITHUB_ACTIONS === "true";
 
@@ -465,6 +468,7 @@ function rehypeOpeningDropcap() {
 // future. The site only uses processed copies with neutral names.
 const KUSABI_SOURCE_ART = ["characters", "extra", "home-hero.webp", "home-hero-v2.webp"];
 const TSUKINOMI_SOURCE_ART = ["characters", "extra"];
+const HIZUMI_SOURCE_ART = ["characters"];
 
 function keepSourceArtOutOfBuild() {
   return {
@@ -475,6 +479,7 @@ function keepSourceArtOutOfBuild() {
         const paths = [
           ...KUSABI_SOURCE_ART.map((path) => `assets/kusabi/images/${path}`),
           ...TSUKINOMI_SOURCE_ART.map((path) => `assets/tsukinomi/images/${path}`),
+          ...HIZUMI_SOURCE_ART.map((path) => `assets/hizumi/images/${path}`),
         ];
         await Promise.all(paths.map((path) => rm(new URL(path, dir), { recursive: true, force: true })));
       },
@@ -502,19 +507,47 @@ function sealClosedSea() {
   };
 }
 
+// While Hizumi is coming soon, its pages reach the site only encrypted (scripts/hizumi/seal-core.mjs).
+function sealClosedHizumi() {
+  return {
+    name: "seal-closed-hizumi",
+    hooks: {
+      /** @param {{ dir: URL, logger: { info(message: string): void, warn(message: string): void } }} options */
+      "astro:build:done": async ({ dir, logger }) => {
+        const hizumiDir = new URL("hizumi/", dir);
+        if (!HIZUMI_CLOSED) {
+          await rm(new URL("gate/", hizumiDir), { recursive: true, force: true });
+          return;
+        }
+        const { pages, empty } = await sealHizumiPages(fileURLToPath(hizumiDir), process.env.HIZUMI_SITE_PASSWORD);
+        if (empty) logger.warn(`HIZUMI_SITE_PASSWORD is not set: ${pages} Hizumi pages ship with nothing to open.`);
+        else logger.info(`Sealed ${pages} Hizumi pages.`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site: "https://deeptutorai.github.io",
   base: isGitHubPagesBuild ? "/MY-NOVEL" : "/",
-  integrations: [keepSourceArtOutOfBuild(), sealClosedSea()],
+  integrations: [keepSourceArtOutOfBuild(), sealClosedSea(), sealClosedHizumi()],
   markdown: {
     remarkPlugins: [
       remarkDirective,
       remarkJournalDirective,
       remarkEmphasisDirective,
       remarkHand,
+      remarkHizumiScenes,
       remarkNeutralizeStrayDirectives,
     ],
-    rehypePlugins: [rehypeHeadingIds, rehypeStoryDividers, rehypeKusabiProse, rehypeSeaScenes, rehypeOpeningDropcap],
+    rehypePlugins: [
+      rehypeHeadingIds,
+      rehypeStoryDividers,
+      rehypeKusabiProse,
+      rehypeSeaScenes,
+      rehypeHizumiScenes,
+      rehypeOpeningDropcap,
+    ],
   },
   vite: {
     plugins: [tailwindcss()],

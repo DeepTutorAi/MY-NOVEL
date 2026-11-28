@@ -3,7 +3,7 @@
 // painters take an optional allocator, so a kit scene passes its surfaces ledger
 // (ctx.surfaces.create) and the kit counts and releases what they make.
 
-import { fbm2D } from "../_shared/scene-runtime";
+import { createRng, fbm2D } from "../_shared/scene-runtime";
 
 const TAU = Math.PI * 2;
 
@@ -116,4 +116,38 @@ export function mistTile(
   }
   ctx.putImageData(image, 0, 0);
   return canvas;
+}
+
+/**
+ * Mist lying low over water or a lawn (world-core weather): five soft elliptical banks in the
+ * band from y to y + h, drifting slowly sideways; `rgb` is the mist's colour as "r,g,b".
+ */
+export function drawMist(
+  g: CanvasRenderingContext2D,
+  w: number,
+  y: number,
+  h: number,
+  t: number,
+  amount: number,
+  seed: number,
+  rgb = "150,185,200",
+): void {
+  if (amount < 0.02 || h <= 0) return;
+  const rng = createRng(seed);
+  for (let k = 0; k < 5; k++) {
+    const speed = 4 + rng() * 6;
+    const span = w * (0.35 + rng() * 0.3);
+    const cx = ((rng() * (w + span) + t * speed) % (w + span)) - span / 2;
+    const cy = y + h * (0.3 + rng() * 0.5);
+    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, span / 2);
+    grad.addColorStop(0, `rgba(${rgb},${(0.24 * amount).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    g.save();
+    g.translate(cx, cy);
+    g.scale(1, (h * 0.5) / Math.max(1, span / 2));
+    g.translate(-cx, -cy);
+    g.fillStyle = grad;
+    g.fillRect(cx - span / 2, cy - span / 2, span, span);
+    g.restore();
+  }
 }

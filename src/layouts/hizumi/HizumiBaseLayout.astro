@@ -1,0 +1,56 @@
+---
+// Shell of every Hizumi page. No ClientRouter: while the novel is sealed every page opens through
+// the gate with a full load (scripts/hizumi/seal.mjs), so page scripts set up once per load.
+import ProfileStorageInterceptor from "../../components/_shared/ProfileStorageInterceptor.astro";
+import ReaderTypeHead from "../../components/_shared/ReaderTypeHead.astro";
+import TopBar from "../../components/hizumi/TopBar.astro";
+import SettingsConsole from "../../components/hizumi/SettingsConsole.astro";
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/global.css";
+
+export type HizumiSection = "home" | "contents" | "chapter" | "characters" | "extra";
+
+interface Props {
+  title: string;
+  description?: string;
+  section: HizumiSection;
+  bodyClass?: string;
+}
+
+const { title, description = "ห้าวันบนเรือสำราญที่ออกไปเปิดตัวเครื่องจักรรุ่นใหม่กลางทะเล", section, bodyClass } = Astro.props;
+const fullTitle = section === "home" ? "ฮิซุมิ · 歪み" : `${title} · ฮิซุมิ`;
+---
+
+<!doctype html>
+<html lang="th">
+  <head>
+    <ProfileStorageInterceptor />
+    <ReaderTypeHead novel="hzm" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b0f18" />
+    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+    <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        try {
+          if (localStorage.getItem("hzm:settings:motion") === "off") document.documentElement.dataset.hzMotion = "off";
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class:list={["hz-page", `hz-section-${section}`, bodyClass]}>
+    <a class="hz-skip" href="#hz-main">ข้ามไปที่เนื้อหา</a>
+    <slot name="backdrop" />
+    <TopBar section={section} />
+    <SettingsConsole />
+    <slot />
+    <script>
+      import { setupAudio } from "../../scripts/hizumi/audio";
+
+      setupAudio();
+    </script>
+  </body>
+</html>

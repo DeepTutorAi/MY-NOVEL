@@ -45,7 +45,7 @@ const blockOnLine = (article: Element, line: number): Element | null => {
 };
 
 const keepReadingPlace = (apply: () => void): void => {
-  const article = document.querySelector("article.chapter, article.tsukinomi-section");
+  const article = document.querySelector("article.chapter, article.tsukinomi-section, article.hz-chapter");
   const line = window.innerHeight * READING_LINE;
   const block = article ? blockOnLine(article, line) : null;
   const before = block?.getBoundingClientRect();

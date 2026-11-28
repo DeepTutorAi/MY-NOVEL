@@ -252,7 +252,8 @@ export function placePanels(s: PageSnapshot, rose: Rose, want: number): Rect[] {
   }
   for (const x of xs) {
     if (out.length >= want) break;
-    const lift = out.length % 2 ? 9 : 2;
+    // A staggered frieze that keeps clear of the screen's top edge.
+    const lift = out.length % 2 ? 20 : 12;
     const order = [...ys].sort((a, b) => Math.abs(a - lift) - Math.abs(b - lift));
     for (const y of order) {
       const r: Rect = { x: Math.round(x), y, w: pw, h: ph };

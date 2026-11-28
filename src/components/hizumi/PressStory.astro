@@ -1,0 +1,60 @@
+---
+// One story of the newspaper. The headline is a button: it folds the paper down to this story
+// (scripts/hizumi/press.ts). The photograph is printed as halftone over its greyscale source.
+import type { PressArticle } from "../../data/hizumi/newspaper";
+import { withBase } from "../../utils/base-path";
+
+interface Props {
+  article: PressArticle;
+  lead?: boolean;
+  /** A second print of the lead photograph, shown only under the loupe. */
+  warp?: string;
+}
+
+const { article, lead = false, warp } = Astro.props;
+const Heading = lead ? "h3" : "h4";
+// The second print exists for one photograph only.
+const warpSrc = warp && article.photo?.src.endsWith("/press-gala.webp") ? warp : undefined;
+---
+
+<article class:list={["hz-press__story", { "is-lead": lead }]} data-story={article.id}>
+  {article.kicker && <p class="hz-press__kicker">{article.kicker}</p>}
+  <Heading class="hz-press__headline">
+    <button type="button" data-fold aria-haspopup="dialog">{article.headline}</button>
+  </Heading>
+  {
+    article.decks && article.decks.length > 0 && (
+      <div class="hz-press__decks">
+        {article.decks.map((deck) => (
+          <p>{deck}</p>
+        ))}
+      </div>
+    )
+  }
+  {
+    article.photo && (
+      <figure class="hz-press__photo" data-halftone-figure>
+        <div
+          class="hz-press__plate"
+          tabindex="0"
+          role="group"
+          aria-label={`ภาพข่าว: ${article.photo.alt} (เลื่อนแว่นขยายด้วยเมาส์ นิ้ว หรือปุ่มลูกศร)`}
+          data-plate
+          data-warp-src={warpSrc}
+        >
+          <img src={withBase(article.photo.src)} alt={article.photo.alt} width="1600" height="1067" loading="lazy" decoding="async" data-halftone-src />
+          <canvas class="hz-press__dots" aria-hidden="true" data-halftone></canvas>
+          <canvas class="hz-press__loupe" aria-hidden="true" data-loupe></canvas>
+        </div>
+        <figcaption>
+          {article.photo.caption}
+          <span class="hz-press__credit"> — {article.photo.credit}</span>
+        </figcaption>
+      </figure>
+    )
+  }
+  <div class="hz-press__body">
+    {(article.dateline || article.byline) && <p class="hz-press__by">{[article.byline, article.dateline].filter(Boolean).join(" · ")}</p>}
+    {article.body.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+</article>

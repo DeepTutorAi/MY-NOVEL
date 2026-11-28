@@ -1,0 +1,197 @@
+---
+// Contents: the ship in side elevation (general-arrangement line drawing) with every chapter placed
+// on the deck where most of its ship scenes happen, the investigation ashore above it, the record at
+// sea below. Phones get a two-lane day timeline instead of the drawing. The list under both is the
+// accessible table of contents. Read state comes from the reader's progress (scripts/hizumi/contents.ts).
+import { getCollection } from "astro:content";
+import HizumiBaseLayout from "../../../layouts/hizumi/HizumiBaseLayout.astro";
+import { ACT_LABELS, TRACK_LABELS, chapterEntryId, dayRange, scenesOf, tracksOf } from "../../../data/hizumi/entries";
+import { chapterMark, dayLanes } from "../../../data/hizumi/plan-drawing";
+import { formatReadingTime } from "../../../utils/reading-time";
+import { withBase } from "../../../utils/base-path";
+import "../../../styles/hizumi/contents.css";
+
+const chapters = (await getCollection("hizumiChapters")).sort((a, b) => a.data.number - b.data.number);
+const rows = chapters.map((entry) => {
+  const id = chapterEntryId(entry.data.number);
+  const scenes = scenesOf(id);
+  return { entry, id, scenes, mark: chapterMark(entry.data.number, scenes), days: dayRange(scenes), tracks: tracksOf(scenes) };
+});
+const lanes = dayLanes(rows.map((row) => ({ number: row.entry.data.number, scenes: row.scenes })));
+
+// Drawing geometry (viewBox 1000 × 540)
+const KEEL = 452;
+const WATER = 420;
+const deckY = (deck: number) => 404 - (deck - 2) * 34;
+const markX = (n: number) => 150 + n * 57.5;
+const markY = (mark: (typeof rows)[number]["mark"]) => (mark.lane === "shore" ? 74 : mark.lane === "sea" ? 494 : deckY(mark.deck ?? 5));
+const decks = [2, 3, 4, 5, 6, 7, 8];
+const frames = Array.from({ length: 21 }, (_, i) => i);
+const href = (id: string) => withBase(`/hizumi/chapters/${id}/`);
+---
+
+<HizumiBaseLayout title="สารบัญ" section="contents" bodyClass="hz-contents-page">
+  <main id="hz-main" class="hz-contents" tabindex="-1">
+    <header class="hz-contents__head">
+      <p class="hz-kicker">GENERAL ARRANGEMENT · M.V. SHINONOME</p>
+      <h1 class="hz-contents__title"><span class="hz-interfere" data-resolve>สารบัญ</span></h1>
+      <p class="hz-contents__lead">แต่ละบทวางไว้บนชั้นของเรือที่เรื่องส่วนใหญ่เกิดขึ้น ฝั่งโตเกียวอยู่ด้านบน ส่วนบันทึกจากภายนอกอยู่กลางทะเลด้านล่าง</p>
+    </header>
+
+    <figure class="hz-ga" aria-hidden="true" data-hz-ga>
+      <svg viewBox="0 0 1000 540" role="presentation">
+        <defs>
+          <pattern id="hz-ga-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" class="hz-ga__hatch"></line>
+          </pattern>
+        </defs>
+        <!-- shore -->
+        <text x="24" y="52" class="hz-ga__label">ฝั่ง · โตเกียว</text>
+        <path d="M24 96 H976" class="hz-ga__horizon"></path>
+        <path d="M30 96 v-18 h16 v-10 h14 v20 h12 v-30 h10 v30 h18 v-14 h12 v22 h22 v-26 h8 v26 h20 v-12 h10 v12" class="hz-ga__skyline"></path>
+        <!-- radio link from the shore to the mast -->
+        <path d="M206 96 L 520 118 L 808 138" class="hz-ga__link" data-hz-link></path>
+        <path d="M512 108 l12 12 M524 108 l-12 12" class="hz-ga__cut"></path>
+        <!-- sea -->
+        <path d={`M24 ${WATER} H976`} class="hz-ga__water"></path>
+        <rect x="0" y={WATER} width="1000" height="140" class="hz-ga__flood" data-hz-flood></rect>
+        <text x="24" y="520" class="hz-ga__label">ทะเล · หน่วยยามฝั่ง</text>
+        <!-- superstructure, funnel, bridge, atrium -->
+        <path d={`M130 ${deckY(8)} H850 L870 ${deckY(4)} H130 Z`} class="hz-ga__super"></path>
+        <path d={`M240 ${deckY(8)} L252 ${deckY(8) - 74} H304 L312 ${deckY(8)}`} class="hz-ga__line"></path>
+        <path d={`M760 ${deckY(8)} V${deckY(8) - 30} H852 L874 ${deckY(8)}`} class="hz-ga__line"></path>
+        <rect x="430" y={deckY(7)} width="130" height={deckY(4) - deckY(7)} fill="url(#hz-ga-hatch)" class="hz-ga__atrium"></rect>
+        <text x="495" y={deckY(7) - 6} class="hz-ga__note" text-anchor="middle">GRAND ATRIUM</text>
+        <!-- hull -->
+        <path d={`M92 ${deckY(4)} L98 ${KEEL - 18} Q112 ${KEEL} 152 ${KEEL} L820 ${KEEL} Q910 ${KEEL - 8} 942 ${deckY(4) - 4}`} class="hz-ga__hull"></path>
+        <!-- decks -->
+        {
+          decks.map((deck) => (
+            <g>
+              <path d={`M${deck >= 4 ? 130 : 104} ${deckY(deck)} H${deck >= 4 ? 850 + (8 - deck) * 5 : 900}`} class="hz-ga__deck" />
+              <text x="80" y={deckY(deck) + 4} class="hz-ga__deckname" text-anchor="end">
+                {deck}
+              </text>
+            </g>
+          ))
+        }
+        <!-- lifeboats on deck 7, each side shown as one row -->
+        {
+          [180, 230, 600, 650, 700].map((x) => (
+            <rect x={x} y={deckY(7) + 8} width="36" height="10" rx="5" class="hz-ga__boat" />
+          ))
+        }
+        <!-- frames, counted from the stern -->
+        {
+          frames.map((i) => (
+            <g>
+              <path d={`M${110 + i * 40} ${KEEL} v6`} class="hz-ga__frame" />
+              {i % 5 === 0 && (
+                <text x={110 + i * 40} y={KEEL + 20} class="hz-ga__note" text-anchor="middle">
+                  FR {i * 10}
+                </text>
+              )}
+            </g>
+          ))
+        }
+        <!-- chapters -->
+        {
+          rows.map((row) => (
+            <a href={href(row.entry.id)} tabindex="-1" class="hz-ga__mark" data-chapter-id={row.id} data-lane={row.mark.lane}>
+              <circle cx={markX(row.entry.data.number)} cy={markY(row.mark)} r="14" />
+              <text x={markX(row.entry.data.number)} y={markY(row.mark) + 4} text-anchor="middle">
+                {row.entry.data.number}
+              </text>
+              {row.mark.also.map((lane, i) => (
+                <rect x={markX(row.entry.data.number) + 11 + i * 7} y={markY(row.mark) - 18} width="5" height="5" class={`hz-ga__also hz-ga__also--${lane}`} />
+              ))}
+            </a>
+          ))
+        }
+      </svg>
+      <figcaption class="hz-ga__legend">
+        <span data-lane="ship">บนเรือ (วางตามชั้น)</span>
+        <span data-lane="shore">ฝั่ง · การสืบสวน</span>
+        <span data-lane="sea">บันทึก</span>
+        <span data-legend="read">อ่านจบแล้ว</span>
+      </figcaption>
+    </figure>
+
+    <section class="hz-lanes" aria-label="ไทม์ไลน์ห้าวัน">
+      <div class="hz-lanes__grid">
+        <span class="hz-lanes__corner"></span>
+        <span class="hz-lanes__head">บนเรือ</span>
+        <span class="hz-lanes__head">ฝั่ง</span>
+        {
+          [1, 2, 3, 4, 5].map((day) => (
+            <>
+              <span class="hz-lanes__day">วันที่ {day}</span>
+              <span class="hz-lanes__cell">
+                {lanes.ship[day - 1].map((n) => (
+                  <a href={href(String(n).padStart(2, "0"))} class="hz-lanes__chip" data-chapter-id={chapterEntryId(n)}>
+                    {n}
+                  </a>
+                ))}
+              </span>
+              <span class="hz-lanes__cell" data-lane="shore">
+                {lanes.shore[day - 1].map((n) => (
+                  <a href={href(String(n).padStart(2, "0"))} class="hz-lanes__chip" data-chapter-id={chapterEntryId(n)}>
+                    {n}
+                  </a>
+                ))}
+              </span>
+            </>
+          ))
+        }
+      </div>
+    </section>
+
+    <ol class="hz-toc">
+      {
+        rows.map((row) => (
+          <li class="hz-toc__row" data-chapter-id={row.id}>
+            <a href={href(row.entry.id)} class="hz-toc__link">
+              <span class="hz-toc__num">{String(row.entry.data.number).padStart(2, "0")}</span>
+              <span class="hz-toc__main">
+                <span class="hz-toc__kicker">
+                  {[row.entry.data.act > 0 ? ACT_LABELS[row.entry.data.act] : "", row.entry.data.kicker].filter(Boolean).join(" · ")}
+                </span>
+                <span class="hz-toc__title">{row.entry.data.title}</span>
+                <span class="hz-toc__meta">
+                  {row.days && <span>{row.days}</span>}
+                  {row.tracks.map((track) => (
+                    <span class="hz-toc__track" data-track={track}>
+                      {TRACK_LABELS[track]}
+                    </span>
+                  ))}
+                  <span>{formatReadingTime(row.entry.data.readingMinutes)}</span>
+                </span>
+              </span>
+              <span class="hz-toc__state" data-state-label>
+                ยังไม่อ่าน
+              </span>
+            </a>
+          </li>
+        ))
+      }
+      <li class="hz-toc__row hz-toc__row--extra">
+        <a href={withBase("/hizumi/extra/")} class="hz-toc__link">
+          <span class="hz-toc__num">EX</span>
+          <span class="hz-toc__main">
+            <span class="hz-toc__kicker">หลังจากนั้น</span>
+            <span class="hz-toc__title">ตอนพิเศษ</span>
+            <span class="hz-toc__meta"><span>เปิดเมื่อได้รับสัญญาณ EPIRB</span></span>
+          </span>
+        </a>
+      </li>
+    </ol>
+  </main>
+</HizumiBaseLayout>
+
+<script>
+  import { setupContents } from "../../../scripts/hizumi/contents";
+  import { resolveTitles } from "../../../scripts/hizumi/interfere";
+
+  setupContents();
+  resolveTitles();
+</script>

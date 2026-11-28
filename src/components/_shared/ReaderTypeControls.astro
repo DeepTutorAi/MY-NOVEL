@@ -115,36 +115,42 @@ const lineSteps = [
     background: color-mix(in srgb, var(--tsuki-accent, var(--accent)) 20%, transparent);
   }
 
+  /* currentColor last: on a page that defines neither accent the ring must still show. */
   input:focus-visible + span {
-    outline: 2px solid var(--tsuki-accent, var(--accent));
+    outline: 2px solid var(--tsuki-accent, var(--accent, currentColor));
     outline-offset: 2px;
   }
 </style>
 
 <style is:global>
   html[data-lodge-font="small"] article.chapter,
-  html[data-tsukinomi-font="small"] article.tsukinomi-section {
+  html[data-tsukinomi-font="small"] article.tsukinomi-section,
+  html[data-hzm-font="small"] article.hz-chapter {
     font-size: 15px;
   }
 
   html[data-lodge-font="large"] article.chapter,
-  html[data-tsukinomi-font="large"] article.tsukinomi-section {
+  html[data-tsukinomi-font="large"] article.tsukinomi-section,
+  html[data-hzm-font="large"] article.hz-chapter {
     font-size: 22px;
   }
 
   html[data-lodge-font="xl"] article.chapter,
-  html[data-tsukinomi-font="xl"] article.tsukinomi-section {
+  html[data-tsukinomi-font="xl"] article.tsukinomi-section,
+  html[data-hzm-font="xl"] article.hz-chapter {
     font-size: 26px;
   }
 
   html[data-lodge-lh="loose"] article.chapter,
-  html[data-tsukinomi-lh="loose"] article.tsukinomi-section {
+  html[data-tsukinomi-lh="loose"] article.tsukinomi-section,
+  html[data-hzm-lh="loose"] article.hz-chapter {
     line-height: 2.25;
   }
 
-  /* Both columns are measured in ch, so they would widen with the text. */
+  /* The columns are measured in ch, so they would widen with the text. */
   html[data-lodge-font] article.chapter,
-  html[data-tsukinomi-font] article.tsukinomi-section {
+  html[data-tsukinomi-font] article.tsukinomi-section,
+  html[data-hzm-font] article.hz-chapter {
     max-inline-size: min(100%, 800px);
   }
 </style>

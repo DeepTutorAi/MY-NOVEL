@@ -1,0 +1,276 @@
+---
+// What every Hizumi URL shows while the novel is announced as coming soon. The build fills
+// [id=hzm-sealed] with each page, encrypted, and removes this route (scripts/hizumi/seal.mjs).
+// The reader boards with the English title (author decision 2026-11-24); no hint is printed.
+// No layout and no ClientRouter: a page without the router makes navigation a full load.
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/global.css";
+
+const cover = withBase("/assets/hizumi/images/hub-card.webp");
+---
+
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b0f18" />
+    <title>ฮิซุมิ · เร็วๆ นี้</title>
+    <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
+    <script is:inline>
+      // A browser that already holds the key opens the page at once, without showing the gate first.
+      try {
+        if (localStorage.getItem("hzm:site-key")) document.documentElement.classList.add("hz-gate-opening");
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="hz-page hz-gate" style={`--hz-gate-cover: url("${cover}")`}>
+    <main class="hz-pass" aria-labelledby="hz-gate-title">
+      <section class="hz-pass__main">
+        <p class="hz-pass__line"><span lang="en">BOARDING PASS</span><span lang="ja">乗船券</span></p>
+        <h1 class="hz-pass__title" id="hz-gate-title">ฮิซุมิ</h1>
+        <p class="hz-pass__status">เร็วๆ นี้ · ยังไม่เปิดให้อ่านทั่วไป</p>
+        <dl class="hz-pass__facts">
+          <div><dt>VESSEL</dt><dd>M.V. SHINONOME</dd></div>
+          <div><dt>PORT</dt><dd>TOKYO BAY</dd></div>
+          <div><dt>DATE</dt><dd>FEB 2020</dd></div>
+        </dl>
+        <form class="hz-pass__form" data-gate-row novalidate>
+          <label for="hz-gate-password">รหัสขึ้นเรือ</label>
+          <div class="hz-pass__row">
+            <input id="hz-gate-password" type="password" autocomplete="off" spellcheck="false" data-gate-input />
+            <button type="submit" class="hz-btn hz-btn--primary" data-gate-open>ขึ้นเรือ</button>
+          </div>
+        </form>
+        <p class="hz-pass__error" role="status" data-gate-error hidden>รหัสไม่ถูกต้อง</p>
+        <p class="hz-pass__wait" role="status" data-gate-wait hidden></p>
+        <p class="hz-pass__closed" data-gate-closed hidden>ยังไม่มีอะไรให้เปิดในตอนนี้</p>
+      </section>
+      <aside class="hz-pass__stub" aria-hidden="true">
+        <span class="hz-pass__kanji" lang="ja">歪み</span>
+        <span class="hz-pass__seat">DECK —<br />SEAT —</span>
+        <span class="hz-pass__code"></span>
+      </aside>
+    </main>
+    <a class="hz-pass__hub" href={withBase("/")}>← กลับฮับนิยาย</a>
+
+    <script is:inline type="application/json" id="hzm-sealed"></script>
+    <script>
+      import "../../scripts/hizumi/gate";
+    </script>
+
+    <style is:global>
+      html.hz-gate-opening body {
+        visibility: hidden;
+      }
+
+      body.hz-gate {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 1.2rem;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 24px 16px;
+        background:
+          radial-gradient(120% 80% at 50% 40%, rgba(11, 15, 24, 0.55), rgba(7, 10, 17, 0.94)),
+          var(--hz-gate-cover) center / cover no-repeat,
+          var(--hz-steel-950);
+      }
+
+      .hz-pass {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 8.5rem;
+        inline-size: min(40rem, 100%);
+        border: 1px solid var(--hz-line-strong);
+        background: color-mix(in srgb, var(--hz-steel-800) 92%, transparent);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(6px);
+      }
+
+      .hz-pass__main {
+        display: grid;
+        gap: 0.85rem;
+        padding: clamp(1.2rem, 4vw, 2rem);
+      }
+
+      .hz-pass__line {
+        display: flex;
+        justify-content: space-between;
+        margin: 0;
+        font-family: var(--hz-font-mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.24em;
+        color: var(--hz-ink-dim);
+      }
+
+      .hz-pass__title {
+        margin: 0;
+        font-family: var(--hz-font-sign);
+        font-size: clamp(2.4rem, 9vw, 3.6rem);
+        font-weight: 600;
+        line-height: 1.1;
+      }
+
+      .hz-pass__status {
+        margin: 0;
+        font-size: 0.95rem;
+        color: var(--hz-ink-dim);
+      }
+
+      .hz-pass__facts {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        justify-content: start;
+        gap: 0.4rem 1.6rem;
+        margin: 0.2rem 0 0.4rem;
+      }
+
+      .hz-pass__facts dt {
+        font-family: var(--hz-font-mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.2em;
+        color: var(--hz-ink-dim);
+      }
+
+      .hz-pass__facts dd {
+        margin: 0;
+        font-family: var(--hz-font-sign);
+        font-size: 0.86rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+      }
+
+      .hz-pass__form {
+        display: grid;
+        gap: 0.4rem;
+      }
+
+      .hz-pass__form label {
+        font-family: var(--hz-font-sign);
+        font-size: 0.85rem;
+      }
+
+      .hz-pass__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+      }
+
+      .hz-pass__row input {
+        min-block-size: 46px;
+        padding: 0 0.8rem;
+        border: 1px solid var(--hz-line-strong);
+        background: var(--hz-steel-950);
+        font-family: var(--hz-font-mono);
+        letter-spacing: 0.12em;
+      }
+
+      .hz-pass__error,
+      .hz-pass__wait,
+      .hz-pass__closed {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--hz-amber);
+      }
+
+      /* The stub, torn along a perforation */
+      .hz-pass__stub {
+        position: relative;
+        display: grid;
+        align-content: space-between;
+        justify-items: center;
+        padding: 1.4rem 0.6rem;
+        border-inline-start: 2px dashed var(--hz-line-strong);
+        background: color-mix(in srgb, var(--hz-steel-700) 90%, transparent);
+        text-align: center;
+      }
+
+      .hz-pass__stub::before,
+      .hz-pass__stub::after {
+        position: absolute;
+        inset-inline-start: -11px;
+        inline-size: 20px;
+        block-size: 20px;
+        border-radius: 50%;
+        content: "";
+        background: var(--hz-steel-950);
+      }
+
+      .hz-pass__stub::before {
+        inset-block-start: -11px;
+      }
+
+      .hz-pass__stub::after {
+        inset-block-end: -11px;
+      }
+
+      .hz-pass__kanji {
+        font-family: var(--hz-font-kanji);
+        font-size: 2rem;
+        font-weight: 700;
+        writing-mode: vertical-rl;
+        letter-spacing: 0.2em;
+      }
+
+      .hz-pass__seat {
+        font-family: var(--hz-font-mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.14em;
+        color: var(--hz-ink-dim);
+      }
+
+      .hz-pass__code {
+        inline-size: 70%;
+        block-size: 44px;
+        background: repeating-linear-gradient(90deg, var(--hz-ink) 0 2px, transparent 2px 4px, var(--hz-ink) 4px 5px, transparent 5px 9px, var(--hz-ink) 9px 12px, transparent 12px 14px);
+        opacity: 0.65;
+      }
+
+      .hz-pass__hub {
+        font-family: var(--hz-font-sign);
+        font-size: 0.9rem;
+        color: var(--hz-ink-dim);
+      }
+
+      @media (max-width: 560px) {
+        .hz-pass {
+          grid-template-columns: 1fr;
+        }
+
+        .hz-pass__stub {
+          grid-auto-flow: column;
+          align-items: center;
+          padding: 0.8rem 1rem;
+          border-inline-start: 0;
+          border-block-start: 2px dashed var(--hz-line-strong);
+        }
+
+        .hz-pass__stub::before,
+        .hz-pass__stub::after {
+          inset-block-start: -11px;
+          inset-inline-start: auto;
+        }
+
+        .hz-pass__stub::before {
+          inset-inline-start: -11px;
+        }
+
+        .hz-pass__stub::after {
+          inset-block-end: auto;
+          inset-inline-end: -11px;
+        }
+
+        .hz-pass__kanji {
+          writing-mode: horizontal-tb;
+          font-size: 1.4rem;
+        }
+
+        .hz-pass__facts {
+          grid-template-columns: repeat(2, auto);
+        }
+      }
+    </style>
+  </body>
+</html>

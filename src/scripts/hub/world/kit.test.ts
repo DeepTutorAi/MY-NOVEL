@@ -5,7 +5,7 @@ import type { SceneOptions } from "../../_shared/scene-runtime";
 import { createBus } from "./bus";
 import { isoWeek } from "./calendar-core";
 import { fnv1a } from "./geom";
-import { FRAME_MIN_MS, collectPlanes, createHubScene, staticDpr, staticOffset, toPlane } from "./kit";
+import { FRAME_MIN_MS, REST_AFTER_MS, REST_SLACK_MS, collectPlanes, createHubScene, staticDpr, staticOffset, toPlane } from "./kit";
 import { buildSnapshot } from "./page-model-core";
 import type {
   HubBuildContext,
@@ -613,6 +613,107 @@ describe("kit: loop and frame cap", () => {
       [0, 16, 15, 16],
     );
     assert.ok(FRAME_MIN_MS === 15);
+  });
+
+  it("settles to the scene's resting interval once input is old, and wakes on scroll or pointer", () => {
+    const r = rig();
+    const dts: number[] = [];
+    const tiers: number[] = [];
+    const restingSeen: boolean[] = [];
+    const { hooks: h } = hooks({
+      restFrameMs: () => 30,
+      windowHz: (_name, _tier, resting) => {
+        restingSeen.push(resting === true);
+        return Number.POSITIVE_INFINITY;
+      },
+      render: (f) => {
+        dts.push(Math.round(f.dt * 1000));
+        tiers.push(f.tier);
+      },
+    });
+    mount(r, h);
+    const start = r.clock.t;
+    // A 144 Hz display (a tick every 7 ms): fresh from mount, every third tick draws (21 ms).
+    for (let at = start; at < start + 210; at += 7) r.scene.tick(at);
+    assert.deepEqual([...new Set(dts.slice(1))], [21], "the full rate");
+    assert.ok(!restingSeen.includes(true), "windowHz hears no rest at the full rate");
+    // Rested: every fourth tick (28 ms), the first one within REST_SLACK_MS of 30 ms.
+    const rest0 = start + REST_AFTER_MS + 105;
+    let from = dts.length;
+    const seen0 = restingSeen.length;
+    for (let at = rest0; at < rest0 + 350; at += 7) r.scene.tick(at);
+    assert.deepEqual([...new Set(dts.slice(from + 1))], [28], "the resting rate");
+    assert.ok(REST_SLACK_MS === 3);
+    assert.ok(restingSeen.slice(seen0).includes(true), "windowHz is told the page rests");
+    // A scroll wakes it at once.
+    r.host.dispatch("scroll");
+    from = dts.length;
+    for (let at = rest0 + 350; at < rest0 + 560; at += 7) r.scene.tick(at);
+    assert.deepEqual([...new Set(dts.slice(from + 1))], [21], "the full rate after a scroll");
+    // Six seconds at rest: the late-by-design frames are not drops, so the governor holds tier 0.
+    const later = rest0 + 560 + REST_AFTER_MS;
+    for (let at = later; at < later + 6000; at += 7) r.scene.tick(at);
+    assert.equal(tiers[tiers.length - 1], 0, "tier 0 after a long rest");
+    r.host.dispatch("pointermove", { clientX: 10, clientY: 10, pointerId: 1, pointerType: "mouse", isPrimary: true });
+    from = dts.length;
+    for (let at = later + 6000; at < later + 6210; at += 7) r.scene.tick(at);
+    assert.deepEqual([...new Set(dts.slice(from + 1))], [21], "the full rate after a pointer move");
+  });
+
+  it("rests on whole display ticks through callback jitter, without counting drops", () => {
+    // A 60 Hz display whose callbacks run up to 0.8 ms early or late.
+    const JITTER = [0.6, -0.7, 0.2, -0.5, 0.8, -0.3, 0.1, -0.8];
+    const TICK = 1000 / 60;
+    for (const [restMs, ticks] of [
+      [33, 2],
+      [40, 3],
+    ] as const) {
+      const r = rig();
+      r.host.location.search = "?hubstats=1";
+      const dts: number[] = [];
+      const tiers: number[] = [];
+      const { hooks: h } = hooks({
+        restFrameMs: () => restMs,
+        render: (f) => {
+          dts.push(f.dt * 1000);
+          tiers.push(f.tier);
+        },
+      });
+      mount(r, h);
+      const start = r.clock.t;
+      let k = 0;
+      const tickUntil = (end: number) => {
+        for (; start + k * TICK < end; k++) r.scene.tick(start + k * TICK + JITTER[k % JITTER.length]);
+      };
+      tickUntil(start + REST_AFTER_MS + 500);
+      const droppedBefore = (r.globals.__hubSceneStats as HubSceneStats).dropped;
+      const from = dts.length;
+      tickUntil(start + REST_AFTER_MS + 20_000);
+      const rested = dts.slice(from + 1);
+      const seen = [...new Set(rested.map(Math.round))].join(", ");
+      assert.ok(rested.length > 0 && rested.every((dt) => Math.abs(dt - ticks * TICK) < 2), `${restMs} ms rests every ${ticks} ticks, got ${seen}`);
+      assert.equal((r.globals.__hubSceneStats as HubSceneStats).dropped, droppedBefore, `${restMs} ms: no drops counted at rest`);
+      assert.equal(tiers[tiers.length - 1], 0, `${restMs} ms: tier 0 after 20 s at rest`);
+    }
+  });
+
+  it("steps a heavy scene down promptly even while it rests", () => {
+    const r = rig();
+    const tiers: { at: number; tier: number }[] = [];
+    const { hooks: h } = hooks({
+      restFrameMs: () => 40,
+      render: (f) => {
+        tiers.push({ at: r.clock.t, tier: f.tier });
+        // An 8 ms draw, above the governor's 5 ms line.
+        r.clock.t += 8;
+      },
+    });
+    mount(r, h);
+    const start = r.clock.t;
+    for (let at = start; at < start + 5000; at += 7) r.scene.tick(at);
+    const down = tiers.find((s) => s.tier === 1);
+    assert.ok(down, "it reaches tier 1");
+    assert.ok(down.at - start < 2600, `tier 1 after ${down.at - start} ms, as soon as at the full rate`);
   });
 
   it("emits hub:scene ready after the first drawn frame and reveals the canvases", () => {

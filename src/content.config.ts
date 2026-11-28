@@ -94,5 +94,40 @@ const kusabiExtras = defineCollection({
   }),
 });
 
-export const collections = { chapters, extras, tsukinomiSections, seaChapters, kusabiChapters, kusabiExtras };
+// Hizumi: written by `pnpm hizumi:sync` from src/plan/hizumi/work/drafts (do not edit by hand).
+const hizumiChapters = defineCollection({
+  loader: glob({ pattern: "*.md", base: "./src/content/hizumi/chapters" }),
+  schema: z.object({
+    number: z.number().int().min(0).max(12),
+    kicker: z.string(),
+    title: z.string(),
+    act: z.number().int().min(0).max(4),
+    scenes: z.number().int().positive(),
+    wordsThai: z.number().int(),
+    readingMinutes: z.number().int().positive(),
+  }),
+});
+
+const hizumiExtras = defineCollection({
+  loader: glob({ pattern: "*.md", base: "./src/content/hizumi/extras" }),
+  schema: z.object({
+    number: z.number().int().min(1).max(3),
+    kicker: z.string(),
+    title: z.string(),
+    scenes: z.number().int().positive(),
+    wordsThai: z.number().int(),
+    readingMinutes: z.number().int().positive(),
+  }),
+});
+
+export const collections = {
+  chapters,
+  extras,
+  tsukinomiSections,
+  seaChapters,
+  kusabiChapters,
+  kusabiExtras,
+  hizumiChapters,
+  hizumiExtras,
+};
 

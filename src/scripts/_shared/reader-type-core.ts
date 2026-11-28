@@ -1,12 +1,13 @@
-// Rules of the text size and line spacing settings on Lodge and Tsukinomi. The steps are
-// Kusabi's. "normal" means the novel's own type, so no attribute is set for it.
+// Rules of the text size and line spacing settings on Lodge, Tsukinomi and the novel kept under
+// "hzm". The steps are Kusabi's. "normal" means the novel's own type, so no attribute is set for it.
 
 export const FONT_STEPS = ["small", "normal", "large", "xl"] as const;
 export const LINE_STEPS = ["normal", "loose"] as const;
 
 export type FontStep = (typeof FONT_STEPS)[number];
 export type LineStep = (typeof LINE_STEPS)[number];
-export type ReaderTypeNovel = "lodge" | "tsukinomi";
+/** Also the storage prefix and the html attribute stem. "hzm" is a short id on purpose: shared code that runs on Kusabi pages must not name the next novel. */
+export type ReaderTypeNovel = "lodge" | "tsukinomi" | "hzm";
 
 export const READER_TYPE_EVENT = "reader-type-change";
 

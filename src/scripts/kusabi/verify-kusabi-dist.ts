@@ -23,9 +23,34 @@ const files = walk(dist);
 const textFiles = files.filter((path) => TEXT.test(path));
 const read = (path: string) => readFileSync(path, "utf8");
 
-// The next novel must not be named or hinted at anywhere on the site.
-for (const path of textFiles) {
-  if (/hizumi|歪み|ฮิซุมิ/i.test(read(path))) problems.push(`${name(path)} names the next novel`);
+// The next novel must never reach a Kusabi reader: no Kusabi page, and no file a Kusabi page
+// loads, may name it. The hub announces that novel on purpose (author decision, 2026-11-18) and it
+// has pages of its own, so the rest of the site is outside this rule. Files are followed from the
+// pages' `_astro/` references through the chunks' relative imports.
+const NEXT_NOVEL = /hizumi|歪み|ฮิซุมิ/i;
+const kusabiDir = join(dist, "kusabi");
+const astroDir = join(dist, "_astro");
+const kusabiFiles = existsSync(kusabiDir) ? walk(kusabiDir).filter((path) => TEXT.test(path)) : [];
+const loaded = new Set<string>();
+const pending: string[] = [];
+const reach = (file: string) => {
+  const path = join(astroDir, file);
+  if (loaded.has(path) || !existsSync(path)) return;
+  loaded.add(path);
+  pending.push(path);
+};
+for (const page of kusabiFiles) {
+  for (const match of read(page).matchAll(/_astro\/([\w.-]+\.(?:js|css))/g)) reach(match[1]);
+}
+while (pending.length > 0) {
+  const path = pending.pop() as string;
+  if (!path.endsWith(".js")) continue;
+  const code = read(path);
+  for (const match of code.matchAll(/["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g)) reach(match[1]);
+  for (const match of code.matchAll(/_astro\/([\w.-]+\.(?:js|css))/g)) reach(match[1]);
+}
+for (const path of [...kusabiFiles, ...loaded]) {
+  if (NEXT_NOVEL.test(read(path))) problems.push(`${name(path)} names the next novel`);
 }
 
 // No draft, fifties pose, wooden house or revealing file name.

@@ -1,6 +1,7 @@
 // The far bank in the mid window (spec 3.5): one stilt house per published or locked
-// card, lit by reading progress, and a distant boat lantern for each upcoming novel. The
-// layout is pure and tested; the painters receive contexts and allocate nothing global.
+// card, lit by reading progress, and a distant boat lantern for each upcoming novel; and
+// the far shore across the open river in the ground window. The layout is pure and
+// tested; the painters receive contexts and allocate nothing global.
 
 import { createNoise2D, createRng } from "../_shared/scene-runtime";
 import { leafPath } from "./firefly-tree";
@@ -166,6 +167,42 @@ function palm(g: CanvasRenderingContext2D, x: number, y: number, h: number, lean
   g.fill();
 }
 
+/** A distant treeline filled from the waterline up: crowns of uneven width and height, with open stretches. */
+function treeline(
+  g: CanvasRenderingContext2D,
+  W: number,
+  waterY: number,
+  farH: number,
+  s: number,
+  rng: () => number,
+  noise: (x: number, y: number) => number,
+): void {
+  g.beginPath();
+  g.moveTo(-4, waterY + 1);
+  const crowns: number[] = [];
+  for (let x = -60; x < W + 60; ) {
+    if (rng() < 0.12) {
+      x += (20 + rng() * 50) * s;
+      continue;
+    }
+    const hw = (6 + Math.pow(rng(), 1.8) * 34) * s;
+    crowns.push(x, hw, farH * (0.35 + rng() * 0.55));
+    x += hw * (0.7 + rng() * 1.1);
+  }
+  for (let x = -4; x <= W + 4; x += 3) {
+    let hgt = farH * (0.22 + 0.12 * noise(x * 0.004, 7));
+    for (let c = 0; c < crowns.length; c += 3) {
+      const q = (x - crowns[c]) / crowns[c + 1];
+      if (q > -1 && q < 1) hgt = Math.max(hgt, crowns[c + 2] * Math.sqrt(1 - q * q));
+    }
+    hgt += 1.4 * s * noise(x * 0.21, 3);
+    g.lineTo(x, waterY - hgt);
+  }
+  g.lineTo(W + 4, waterY + 1);
+  g.closePath();
+  g.fill();
+}
+
 /** Nipa palm clump: stemless fronds rising from the waterline. */
 function nipa(g: CanvasRenderingContext2D, x: number, y: number, h: number, s: number, rng: () => number): void {
   const n = 5 + Math.floor(rng() * 4);
@@ -254,10 +291,60 @@ function house(g: CanvasRenderingContext2D, b: Bank, hs: House, warm: HTMLCanvas
   }
 }
 
+/** A neighbour's cottage back on the far bank: not a novel, just people who live by the canal. */
+export interface Cottage {
+  x: number;
+  w: number;
+  h: number;
+  lit: boolean;
+}
+
+/**
+ * The neighbours' cottages between the novel houses, each lamp lit with chance `residents`
+ * (the night clock's share); the same cottages every night, more of them lit at supper.
+ */
+export function cottages(b: Bank, residents: number): Cottage[] {
+  const rng = createRng(b.seed * 13 + 5);
+  const list: Cottage[] = [];
+  const count = Math.max(4, Math.round(b.w / 95));
+  for (let n = 0; n < count; n++) {
+    const x = ((n + 0.2 + rng() * 0.6) / count) * b.w;
+    const w = (10 + rng() * 7) * b.scale;
+    const h = (6 + rng() * 3) * b.scale;
+    const lamp = rng();
+    // Back on the far bank, so a novel house may stand in front of part of one, never of its lamp.
+    if (b.houses.some((hs) => Math.abs(x - hs.x) < hs.w * 0.6 + w * 0.5)) continue;
+    list.push({ x, w, h, lit: lamp < residents });
+  }
+  return list;
+}
+
+function cottage(g: CanvasRenderingContext2D, b: Bank, c: Cottage, warm: HTMLCanvasElement): void {
+  const s = b.scale;
+  const base = b.waterY - b.h * 0.035;
+  const x0 = c.x - c.w / 2;
+  g.fillStyle = "#0a1720";
+  g.fillRect(x0, base - c.h, c.w, c.h + 2 * s);
+  g.beginPath();
+  g.moveTo(x0 - 2 * s, base - c.h + 0.5);
+  g.lineTo(c.x, base - c.h - c.h * 0.75);
+  g.lineTo(x0 + c.w + 2 * s, base - c.h + 0.5);
+  g.closePath();
+  g.fill();
+  if (!c.lit) return;
+  g.fillStyle = "rgba(255,200,125,0.85)";
+  g.fillRect(c.x - 1.2 * s, base - c.h * 0.65, 2.4 * s, 2.6 * s);
+  g.globalAlpha = 0.45;
+  const gr = 7 * s;
+  g.drawImage(warm, c.x - gr, base - c.h * 0.55 - gr, gr * 2, gr * 2);
+  g.globalAlpha = 1;
+}
+
 /**
  * Steps that paint the bank art (window px from the top of the window to just below
  * the waterline, transparent sky) into `art` at `dpr`, and the river's mirror source
- * (flipped bank, lamp streaks, depth tint) into `mirror` at `mirrorDpr`.
+ * (flipped bank, lamp streaks, depth tint) into `mirror` at `mirrorDpr`. `residents`
+ * lights the neighbours' cottages (0 leaves them dark).
  */
 export function bankSteps(
   b: Bank,
@@ -267,12 +354,14 @@ export function bankSteps(
   mirrorDpr: number,
   artCanvas: HTMLCanvasElement,
   warm: HTMLCanvasElement,
+  residents = 0,
 ): (() => void)[] {
   const s = b.scale;
   const W = b.w;
   const artH = b.waterY + 6;
   const riverH = b.h - b.waterY;
   const steps: (() => void)[] = [];
+  const homes = cottages(b, residents);
   steps.push(() => {
     art.setTransform(1, 0, 0, 1, 0, 0);
     art.clearRect(0, 0, art.canvas.width, art.canvas.height);
@@ -282,30 +371,7 @@ export function bankSteps(
     const farH = b.h * 0.24;
     // Distant treeline: crowns of uneven width and height, open stretches, a few palms.
     art.fillStyle = FAR_DISTANT;
-    art.beginPath();
-    art.moveTo(-4, b.waterY + 1);
-    const crowns: number[] = [];
-    for (let x = -60; x < W + 60; ) {
-      if (rng() < 0.12) {
-        x += (20 + rng() * 50) * s;
-        continue;
-      }
-      const hw = (6 + Math.pow(rng(), 1.8) * 34) * s;
-      crowns.push(x, hw, farH * (0.35 + rng() * 0.55));
-      x += hw * (0.7 + rng() * 1.1);
-    }
-    for (let x = -4; x <= W + 4; x += 3) {
-      let hgt = farH * (0.22 + 0.12 * noise(x * 0.004, 7));
-      for (let c = 0; c < crowns.length; c += 3) {
-        const q = (x - crowns[c]) / crowns[c + 1];
-        if (q > -1 && q < 1) hgt = Math.max(hgt, crowns[c + 2] * Math.sqrt(1 - q * q));
-      }
-      hgt += 1.4 * s * noise(x * 0.21, 3);
-      art.lineTo(x, b.waterY - hgt);
-    }
-    art.lineTo(W + 4, b.waterY + 1);
-    art.closePath();
-    art.fill();
+    treeline(art, W, b.waterY, farH, s, rng, noise);
     for (let n = 0, count = Math.round(W / 190); n < count; n++) {
       palm(art, rng() * W, b.waterY - farH * 0.25, (22 + rng() * 18) * s, (rng() - 0.5) * 0.25, s * 0.75, rng);
     }
@@ -314,6 +380,7 @@ export function bankSteps(
     haze.addColorStop(1, "rgba(50,100,120,0.1)");
     art.fillStyle = haze;
     art.fillRect(0, b.waterY - farH * 2, W, farH * 2);
+    for (const c of homes) cottage(art, b, c, warm);
     // The near bank: a low earth line with nipa clumps, shrubs and palm groups.
     art.fillStyle = FAR_BANK;
     art.beginPath();
@@ -396,6 +463,16 @@ export function bankSteps(
       mirror.fillStyle = lg;
       mirror.fillRect(hs.x - hs.w * 0.28, b.waterY, hs.w * 0.56, len);
     }
+    // The neighbours' lamps lay thin streaks on the river too.
+    for (const c of homes) {
+      if (!c.lit) continue;
+      const len = riverH * 0.4;
+      const lg = mirror.createLinearGradient(0, b.waterY, 0, b.waterY + len);
+      lg.addColorStop(0, "rgba(255,196,120,0.3)");
+      lg.addColorStop(1, "rgba(255,196,120,0)");
+      mirror.fillStyle = lg;
+      mirror.fillRect(c.x - 1.2 * s, b.waterY, 2.4 * s, len);
+    }
     const tint = mirror.createLinearGradient(0, b.waterY, 0, b.h);
     tint.addColorStop(0, "rgba(4,12,22,0.1)");
     tint.addColorStop(0.3, "rgba(4,12,22,0.38)");
@@ -406,6 +483,99 @@ export function bankSteps(
     mirror.fillRect(0, b.waterY, W, 1);
   });
   return steps;
+}
+
+/* ------------------------------------------------------------------ the far shore */
+
+export interface FarShore {
+  w: number;
+  /** The waterline and the window's height, window px. */
+  waterY: number;
+  h: number;
+  scale: number;
+  seed: number;
+  /** Share of the far village's lamps lit (canalResidents). */
+  residents: number;
+}
+
+/** The band the far shore paints into, window px: from the haze above its crowns to the foot of its reflection. */
+export function farShoreBand(d: FarShore): { top: number; bottom: number; farH: number } {
+  const farH = clamp(d.h * 0.075, 8, 30);
+  return { top: Math.floor(d.waterY - farH * 2.2), bottom: Math.ceil(d.waterY + farH * 1.1 + 2), farH };
+}
+
+/** The far village's lamps: x, the height above the waterline, window px. */
+export function shoreLamps(d: FarShore): { x: number; lift: number }[] {
+  const rng = createRng(d.seed + 67);
+  const s = d.scale;
+  const lamps: { x: number; lift: number }[] = [];
+  // Two or three small clusters, not an even row.
+  const clusters = d.w < 700 ? 2 : 3;
+  for (let c = 0; c < clusters; c++) {
+    const cx = d.w * (0.12 + (0.76 * (c + 0.2 + rng() * 0.6)) / clusters);
+    const n = 1 + Math.floor(rng() * 3);
+    for (let k = 0; k < n; k++) {
+      const lit = rng() < 0.3 + 0.7 * d.residents;
+      const x = cx + (k - (n - 1) / 2) * (9 + rng() * 10) * s;
+      const lift = (1.5 + rng() * 3) * s;
+      if (lit) lamps.push({ x, lift });
+    }
+  }
+  return lamps;
+}
+
+/**
+ * The open river under the footer (the ground window): a far, low treeline across the water
+ * with a few village lamps, the haze over it and its dark reflection. Paints into a surface
+ * covering farShoreBand at dpr; the scene draws the lamps' glints on the water live.
+ */
+export function paintFarShore(art: CanvasRenderingContext2D, dpr: number, d: FarShore, warm: HTMLCanvasElement): void {
+  const { top, farH } = farShoreBand(d);
+  const W = d.w;
+  const y = d.waterY;
+  const s = d.scale;
+  const crown = s * 0.55;
+  art.setTransform(1, 0, 0, 1, 0, 0);
+  art.clearRect(0, 0, art.canvas.width, art.canvas.height);
+  art.setTransform(dpr, 0, 0, dpr, 0, -top * dpr);
+  // The haze glowing low over the horizon, behind the trees.
+  const glow = art.createLinearGradient(0, y - farH * 2.2, 0, y);
+  glow.addColorStop(0, "rgba(40,90,110,0)");
+  glow.addColorStop(1, "rgba(50,100,120,0.12)");
+  art.fillStyle = glow;
+  art.fillRect(0, y - farH * 2.2, W, farH * 2.2);
+  art.fillStyle = FAR_DISTANT;
+  treeline(art, W, y, farH, crown, createRng(d.seed + 61), createNoise2D(d.seed + 63));
+  // The same crowns flipped under the waterline, darker than the river and fading with depth.
+  art.save();
+  art.translate(0, 2 * y);
+  art.scale(1, -1);
+  const mirror = art.createLinearGradient(0, y, 0, y - farH);
+  mirror.addColorStop(0, "rgba(3,9,14,0.55)");
+  mirror.addColorStop(1, "rgba(3,9,14,0)");
+  art.fillStyle = mirror;
+  treeline(art, W, y, farH, crown, createRng(d.seed + 61), createNoise2D(d.seed + 63));
+  art.restore();
+  // The village lamps at the foot of the trees.
+  for (const lamp of shoreLamps(d)) {
+    const ly = y - lamp.lift;
+    const r = 7 * s;
+    art.globalCompositeOperation = "lighter";
+    art.globalAlpha = 0.45;
+    art.drawImage(warm, lamp.x - r, ly - r, r * 2, r * 2);
+    art.globalAlpha = 1;
+    art.globalCompositeOperation = "source-over";
+    art.fillStyle = "rgba(255,200,125,0.9)";
+    art.fillRect(lamp.x - 0.8 * s, ly - 0.8 * s, 1.6 * s, 1.6 * s);
+  }
+  // A thin mist on the waterline and the far edge of the water catching the sky.
+  const mist = art.createLinearGradient(0, y - farH * 0.8, 0, y + 1);
+  mist.addColorStop(0, "rgba(120,170,185,0)");
+  mist.addColorStop(1, "rgba(140,185,200,0.08)");
+  art.fillStyle = mist;
+  art.fillRect(0, y - farH * 0.8, W, farH * 0.8 + 1);
+  art.fillStyle = "rgba(150,195,215,0.06)";
+  art.fillRect(0, y, W, 1);
 }
 
 /** Ripple offset of a river row r px below the waterline (window px). */

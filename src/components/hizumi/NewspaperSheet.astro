@@ -1,0 +1,53 @@
+---
+// One printed edition (see Newspaper.astro).
+import PressStory from "./PressStory.astro";
+import type { PressEdition } from "../../data/hizumi/newspaper";
+import { withBase } from "../../utils/base-path";
+
+interface Props {
+  paper: PressEdition;
+  context: "home" | "chapter";
+}
+
+const { paper, context } = Astro.props;
+// The launch edition's lead photograph has a second print in which something stands at the bow
+// rail; only the loupe shows it (web-asset-results.md #9, same frame, offset 0,0).
+const warp = paper.id === "launch" ? withBase("/assets/hizumi/images/web/press-gala-warp.webp") : undefined;
+const id = `hz-press-${paper.id}`;
+---
+
+<section class="hz-press" id={id} data-press data-edition={paper.id} data-context={context} aria-labelledby={`${id}-name`}>
+  <div class="hz-press__sheet" data-press-sheet>
+    <header class="hz-press__masthead">
+      <p class="hz-press__ear">{paper.weather}</p>
+      <h2 class="hz-press__name" id={`${id}-name`}>
+        <span class="hz-press__kanji" lang="ja">{paper.masthead.kanji}</span>
+        <span class="hz-press__romaji" lang="en">{paper.masthead.romaji}</span>
+        <span class="hz-visually-hidden">{paper.masthead.thai}</span>
+      </h2>
+      <p class="hz-press__ear hz-press__ear--end">{paper.price}</p>
+      <p class="hz-press__dateline">{[paper.dateLabel, paper.editionLabel, `ฉบับที่ ${paper.issueNo}`].join(" · ")}</p>
+    </header>
+    <div class="hz-press__grid">
+      <PressStory article={paper.lead} lead warp={warp} />
+      <div class="hz-press__side">
+        {paper.secondary.map((article) => <PressStory article={article} warp={warp} />)}
+        <section class="hz-press__briefs" aria-label="ข่าวสั้น">
+          <h4>ข่าวสั้น</h4>
+          {
+            paper.briefs.map((brief) => (
+              <p>
+                <strong>{brief.headline}</strong> {brief.body}
+              </p>
+            ))
+          }
+        </section>
+      </div>
+    </div>
+    <div class="hz-press__roller" aria-hidden="true"></div>
+  </div>
+  <dialog class="hz-fold" aria-label="อ่านข่าวนี้" data-fold-dialog>
+    <div class="hz-fold__paper" data-fold-body></div>
+    <button type="button" class="hz-btn" data-fold-close>คลี่หนังสือพิมพ์กลับ</button>
+  </dialog>
+</section>

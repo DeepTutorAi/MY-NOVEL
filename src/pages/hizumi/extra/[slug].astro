@@ -1,0 +1,48 @@
+---
+// An extra. It renders locked (hz-locked hides the text) and opens when the reader has received the
+// beacon's signal (scripts/hizumi/extra.ts); otherwise it points back to the beacon.
+import { getCollection, render } from "astro:content";
+import HizumiChapterLayout from "../../../layouts/hizumi/HizumiChapterLayout.astro";
+import { extraEntryId } from "../../../data/hizumi/entries";
+import { withBase } from "../../../utils/base-path";
+import "../../../styles/hizumi/extra.css";
+
+export async function getStaticPaths() {
+  const extras = (await getCollection("hizumiExtras")).sort((a, b) => a.data.number - b.data.number);
+  return extras.map((entry, index) => ({ params: { slug: entry.id }, props: { entry, prev: extras[index - 1], next: extras[index + 1] } }));
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const { number, kicker, title, readingMinutes } = entry.data;
+const link = (other: typeof entry | undefined) =>
+  other ? { href: withBase(`/hizumi/extra/${other.id}/`), label: other.data.title, kicker: other.data.kicker } : undefined;
+---
+
+<HizumiChapterLayout
+  entryId={extraEntryId(number)}
+  kind="extras"
+  number={number}
+  kicker={kicker}
+  title={title}
+  readingMinutes={readingMinutes}
+  prev={link(prev) ?? { href: withBase("/hizumi/chapters/12/"), label: "ผิวน้ำ", kicker: "บทที่ 12" }}
+  next={link(next)}
+  locked
+>
+  <figure slot="before" class="hz-extra-art" aria-label={`ภาพเปิด${kicker} ยังไม่มีภาพ`}>
+    <span>รอภาพ</span>
+    <small>ภาพเปิด{kicker} · 16:9</small>
+  </figure>
+  <Content />
+  <section slot="tail" class="hz-beacon__locked" data-extra-locked>
+    <p>ตอนนี้ยังรอสัญญาณ EPIRB อยู่</p>
+    <a class="hz-btn" href={withBase("/hizumi/extra/")}>ดูสถานะสัญญาณ</a>
+  </section>
+</HizumiChapterLayout>
+
+<script>
+  import { setupExtraEntry } from "../../../scripts/hizumi/extra";
+
+  setupExtraEntry();
+</script>

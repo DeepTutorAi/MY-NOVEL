@@ -1,0 +1,73 @@
+---
+// Hizumi's home: the title resolves through interference, then the morning paper of the launch day
+// prints itself below it. A reader who has finished chapter 12 can stop the press and print the
+// edition that followed the sinking (components/hizumi/Newspaper.astro).
+import { getCollection } from "astro:content";
+import HizumiBaseLayout from "../../layouts/hizumi/HizumiBaseLayout.astro";
+import Newspaper from "../../components/hizumi/Newspaper.astro";
+import { UPCOMING_NOVELS } from "../../data/_novels";
+import { earlierTitle } from "../../data/hizumi/guide";
+import { formatReadingTime } from "../../utils/reading-time";
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/home.css";
+
+const chapters = await getCollection("hizumiChapters");
+const extras = await getCollection("hizumiExtras");
+const minutes = [...chapters, ...extras].reduce((sum, entry) => sum + entry.data.readingMinutes, 0);
+const teaser = UPCOMING_NOVELS.find((novel) => novel.slug === "hizumi")?.teaser ?? "";
+const cover = withBase("/assets/hizumi/images/hub-card.webp");
+---
+
+<HizumiBaseLayout title="ฮิซุมิ" section="home" bodyClass="hz-home-page">
+  <div slot="backdrop" class="hz-home-backdrop" aria-hidden="true" style={`--hz-cover: url("${cover}")`}></div>
+  <main id="hz-main" class="hz-home" tabindex="-1">
+    <section class="hz-hero" aria-labelledby="hz-title">
+      <p class="hz-kicker"><span>M.V. SHINONOME</span> · <span>TOKYO BAY</span> · <span>FEBRUARY 2020</span></p>
+      <h1 class="hz-hero__title" id="hz-title">
+        <span class="hz-hero__kanji hz-interfere" data-resolve lang="ja">歪み</span>
+        <span class="hz-hero__th">ฮิซุมิ</span>
+      </h1>
+      <p class="hz-hero__teaser">{teaser}</p>
+      <div class="hz-hero__actions">
+        <a class="hz-btn hz-btn--primary" href={withBase("/hizumi/chapters/00/")} data-start>เริ่มอ่าน · บทนำ</a>
+        <a class="hz-btn hz-resume" href={withBase("/hizumi/chapters/00/")} data-resume hidden>
+          <span>อ่านต่อ</span>
+          <small data-resume-label></small>
+        </a>
+        <a class="hz-btn" href={withBase("/hizumi/chapters/")}>สารบัญ</a>
+        <a class="hz-btn" href={withBase("/hizumi/characters/")}>ตัวละคร</a>
+        <a class="hz-btn" href={withBase("/hizumi/extra/")}>ตอนพิเศษ</a>
+      </div>
+      <p class="hz-hero__meta">{chapters.length} บท · {extras.length} ตอนพิเศษ · อ่านราว {formatReadingTime(minutes)}</p>
+      <p class="hz-trilogy" data-hz-trilogy hidden>
+        <span class="hz-trilogy__label">เล่มปิดของไตรภาค</span>
+        <a href={withBase("/tsukinomi/")} data-book="tsukinomi">{earlierTitle("tsukinomi")}</a>
+        <span aria-hidden="true">→</span>
+        <a href={withBase("/kusabi/")} data-book="kusabi">{earlierTitle("kusabi")}</a>
+        <span aria-hidden="true">→</span>
+        <span data-book="hizumi" aria-current="page">ฮิซุมิ</span>
+      </p>
+      <p class="hz-hero__scroll" aria-hidden="true">หนังสือพิมพ์เช้าวันนั้น ↓</p>
+    </section>
+
+    <section class="hz-desk" aria-label="หนังสือพิมพ์">
+      <Newspaper edition="launch" context="home" />
+      <Newspaper edition="aftermath" context="home" template />
+      <div class="hz-stop" data-stop-press-wrap hidden>
+        <button type="button" class="hz-btn" data-stop-press aria-pressed="false">
+          <span class="hz-stop__lamp" aria-hidden="true"></span>
+          <span data-stop-label>หยุดแท่นพิมพ์ · พิมพ์ฉบับล่าสุด</span>
+        </button>
+        <p class="hz-stop__status" role="status" data-press-status></p>
+      </div>
+    </section>
+  </main>
+</HizumiBaseLayout>
+
+<script>
+  import { setupHome } from "../../scripts/hizumi/home";
+  import { resolveTitles } from "../../scripts/hizumi/interfere";
+
+  setupHome();
+  resolveTitles();
+</script>

@@ -1,0 +1,716 @@
+/* Hizumi reader: the column is a stack of scenes, and each scene is printed on its own medium.
+   Track A is a steel panel with a ship's wayfinding sign, Track B a ledger sheet with a spreadsheet
+   row, record mode a cool grey log. The prose itself never moves or warps. */
+
+/* ───────── backdrop ───────── */
+.hz-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--hz-steel-950);
+}
+
+/* --hz-list tilts the picture while the ship floods (scripts/hizumi/immersion.ts, immersive mode). */
+.hz-backdrop__layer {
+  position: absolute;
+  inset: -2%;
+  background: var(--hz-bg, none) center / cover no-repeat;
+  opacity: 0;
+  transform: rotate(var(--hz-list, 0deg)) scale(var(--hz-list-scale, 1));
+  transition:
+    opacity 900ms var(--hz-ease),
+    transform 2.4s var(--hz-ease);
+}
+
+.hz-backdrop__layer.is-active {
+  opacity: 1;
+}
+
+.hz-backdrop__layer[data-grade="plain"] {
+  filter: saturate(0.85) brightness(0.62);
+}
+
+.hz-backdrop__layer[data-grade="warped"] {
+  filter: url(#hz-warp) saturate(0.35) brightness(0.5) contrast(1.05);
+}
+
+.hz-backdrop__layer[data-grade="evening"] {
+  filter: saturate(0.6) brightness(0.42);
+}
+
+.hz-backdrop__layer[data-grade="night"] {
+  filter: saturate(0.55) brightness(0.3) hue-rotate(-8deg);
+}
+
+.hz-backdrop__layer[data-grade="muted"] {
+  filter: saturate(0.4) brightness(0.55);
+}
+
+/* The atrium's left column is a strong violet in the source; calm it under the shade. */
+.hz-backdrop__layer[data-bg="gala-atrium"] {
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.72), #000 30%);
+}
+
+/* The promenade's sky is bright in the middle: darken the centre more. */
+.hz-backdrop__layer[data-bg="promenade-storm"] + .hz-backdrop__shade,
+.hz-backdrop__layer[data-bg="promenade-storm"].is-active ~ .hz-backdrop__shade {
+  --hz-centre: 0.78;
+}
+
+.hz-backdrop__moire {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  mix-blend-mode: screen;
+}
+
+.hz-backdrop__shade {
+  --hz-centre: 0.62;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 0, rgba(7, 10, 17, var(--hz-centre)) 28%, rgba(7, 10, 17, var(--hz-centre)) 72%, transparent 100%),
+    linear-gradient(180deg, rgba(7, 10, 17, 0.55), transparent 22%, transparent 78%, rgba(7, 10, 17, 0.7));
+}
+
+.hz-backdrop__defs {
+  position: absolute;
+}
+
+/* ───────── page frame ───────── */
+.hz-reader {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding: calc(var(--hz-topbar) + clamp(28px, 6vh, 64px)) clamp(12px, 3vw, 24px) 96px;
+  outline: none;
+}
+
+.hz-reader > * {
+  inline-size: min(100%, 44rem);
+}
+
+.hz-chapter-head {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  margin-block-end: 2rem;
+  padding: 1.6rem clamp(1rem, 4vw, 2.2rem) 1.4rem;
+  border: 1px solid var(--hz-line);
+  background: color-mix(in srgb, var(--hz-steel-900) 82%, transparent);
+}
+
+.hz-chapter-head .hz-kicker {
+  margin: 0;
+}
+
+.hz-chapter-title {
+  margin: 0;
+  font-family: var(--hz-font-sign);
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+.hz-chapter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  font-family: var(--hz-font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hz-tracks li {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--hz-line);
+  font-family: var(--hz-font-sign);
+  font-size: 0.78rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-tracks li::before {
+  inline-size: 9px;
+  block-size: 9px;
+  content: "";
+  background: var(--hz-track-swatch, var(--hz-violet));
+}
+
+.hz-tracks [data-track="b"] {
+  --hz-track-swatch: var(--hz-paper);
+}
+
+.hz-tracks [data-track="r"],
+.hz-tracks [data-track="c"] {
+  --hz-track-swatch: var(--hz-record-2);
+}
+
+/* ───────── the column ───────── */
+article.hz-chapter {
+  display: grid;
+  gap: 0;
+  font-size: clamp(17px, 0.35vw + 15.6px, 19px);
+  line-height: 1.95;
+}
+
+.hz-scene {
+  position: relative;
+  padding: 1.6rem clamp(1.1rem, 4.4vw, 2.6rem) 2rem;
+  border: 1px solid var(--hz-line);
+  border-block-start: 0;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    color-mix(in srgb, var(--hz-steel-800) 94%, transparent);
+  color: var(--hz-ink);
+}
+
+.hz-scene:first-child {
+  border-block-start: 1px solid var(--hz-line);
+}
+
+.hz-scene p {
+  margin: 0 0 1.05em;
+}
+
+.hz-scene p:last-child {
+  margin-block-end: 0;
+}
+
+.hz-scene blockquote {
+  margin: 0 0 1.2em;
+  padding: 0.9rem 1.1rem;
+  border-inline-start: 2px solid var(--hz-violet);
+  background: rgba(169, 155, 255, 0.06);
+}
+
+.hz-scene blockquote p {
+  margin-block-end: 0.35em;
+}
+
+.hz-scene strong {
+  font-weight: 700;
+}
+
+/* Track B: a ledger sheet. Each paragraph is a row: its number in the left margin, a rule under it
+   across the whole sheet (rules per text line would cut through the glyphs after every margin). */
+.hz-scene[data-track="b"] {
+  --hz-gutter: clamp(3.4rem, 6vw, 4rem);
+  --hz-pad-inline: clamp(1.1rem, 4.4vw, 2.6rem);
+  counter-reset: hz-row;
+  border-color: var(--hz-grid-strong);
+  background:
+    linear-gradient(90deg, transparent calc(2.6rem - 1px), var(--hz-grid-strong) calc(2.6rem - 1px), var(--hz-grid-strong) 2.6rem, transparent 2.6rem),
+    var(--hz-paper);
+  color: var(--hz-paper-ink);
+  padding-inline-start: var(--hz-gutter);
+}
+
+.hz-scene[data-track="b"] > p {
+  position: relative;
+  margin: 0;
+  padding-block: 0.45em;
+  counter-increment: hz-row;
+}
+
+.hz-scene[data-track="b"] > p::after {
+  position: absolute;
+  inset-inline: calc(-1 * var(--hz-gutter)) calc(-1 * var(--hz-pad-inline));
+  inset-block-end: 0;
+  border-block-end: 1px solid var(--hz-grid);
+  content: "";
+  pointer-events: none;
+}
+
+.hz-scene[data-track="b"] > p::before {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--hz-gutter));
+  inline-size: 2.6rem;
+  content: counter(hz-row);
+  font-family: var(--hz-font-mono);
+  font-size: 0.66rem;
+  line-height: 3.1;
+  text-align: center;
+  color: color-mix(in srgb, var(--hz-ledger) 55%, transparent);
+}
+
+.hz-scene[data-track="b"] blockquote {
+  border-inline-start-color: var(--hz-ledger);
+  background: rgba(35, 50, 74, 0.06);
+}
+
+.hz-scene[data-track="b"] ::selection {
+  background: var(--hz-highlight);
+  color: var(--hz-paper-ink);
+}
+
+/* Record: an official log, cool grey, after the fact. */
+.hz-scene[data-track="r"] {
+  border-color: rgba(22, 25, 29, 0.25);
+  background:
+    repeating-linear-gradient(0deg, rgba(22, 25, 29, 0.035) 0 1px, transparent 1px 4px),
+    var(--hz-record);
+  color: var(--hz-record-ink);
+}
+
+.hz-scene[data-track="r"] blockquote {
+  border: 1px solid rgba(22, 25, 29, 0.35);
+  border-inline-start-width: 1px;
+  background: rgba(255, 255, 255, 0.35);
+  font-family: var(--hz-font-mono);
+  font-size: 0.82em;
+  line-height: 1.8;
+}
+
+/* Convergence: the rescue reaching the boats, dawn across steel. */
+.hz-scene[data-track="c"] {
+  background:
+    linear-gradient(180deg, rgba(240, 180, 100, 0.12), transparent 40%),
+    color-mix(in srgb, var(--hz-steel-700) 94%, transparent);
+}
+
+/* ───────── scene headers ───────── */
+.hz-scene-head {
+  margin: 0 0 1.4rem;
+}
+
+/* Track A: the ship's wayfinding sign */
+.hz-sign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.8rem;
+  align-items: center;
+  font-family: var(--hz-font-sign);
+}
+
+.hz-sign__plate {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid rgba(230, 236, 242, 0.55);
+  background: #e6ecf2;
+  color: var(--hz-steel-900);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.hz-sign__plate > span {
+  padding: 0.12rem 0.6rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.hz-sign__deck::before {
+  /* stair pictogram */
+  display: inline-block;
+  inline-size: 0.95em;
+  block-size: 0.8em;
+  margin-inline-end: 0.4em;
+  content: "";
+  background: currentColor;
+  clip-path: polygon(0 100%, 0 70%, 33% 70%, 33% 40%, 66% 40%, 66% 10%, 100% 10%, 100% 100%);
+  vertical-align: -0.05em;
+}
+
+.hz-sign__frame {
+  border-inline-start: 1px solid rgba(11, 15, 24, 0.35);
+  background: var(--hz-steel-900);
+  color: var(--hz-ink);
+}
+
+.hz-sign__place {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--hz-ink);
+}
+
+.hz-sign__place::after {
+  margin-inline-start: 0.5em;
+  content: "→";
+  color: var(--hz-violet);
+}
+
+.hz-sign__when {
+  font-family: var(--hz-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-sign__clock {
+  margin-inline-start: auto;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--hz-violet) 50%, transparent);
+  font-family: var(--hz-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--hz-violet);
+}
+
+.hz-sign[data-runaway="cal"] .hz-sign__clock {
+  border-color: var(--hz-line);
+  color: var(--hz-ink-dim);
+}
+
+.hz-sign--converge .hz-sign__clock {
+  border-color: color-mix(in srgb, var(--hz-amber) 60%, transparent);
+  color: var(--hz-amber);
+}
+
+/* Track B: one row of the case spreadsheet */
+.hz-row {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  border: 1px solid var(--hz-grid-strong);
+  background: #f6f3ec;
+  font-family: var(--hz-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--hz-ledger);
+}
+
+.hz-row__cell {
+  padding: 0.3rem 0.65rem;
+  border-inline-start: 1px solid var(--hz-grid-strong);
+  white-space: nowrap;
+}
+
+.hz-row__cell:first-child {
+  border-inline-start: 0;
+  background: rgba(35, 50, 74, 0.08);
+}
+
+.hz-row__cell[data-col="time"] {
+  background: linear-gradient(transparent 18%, var(--hz-highlight) 18%, var(--hz-highlight) 86%, transparent 86%);
+}
+
+.hz-row__cell[data-col="place"] {
+  overflow: hidden;
+  font-family: var(--hz-font-sign);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+}
+
+/* Record header */
+.hz-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  align-items: baseline;
+  padding-block-end: 0.6rem;
+  border-block-end: 1px solid rgba(22, 25, 29, 0.35);
+  font-family: var(--hz-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--hz-record-dim);
+}
+
+.hz-record__place {
+  font-family: var(--hz-font-sign);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--hz-record-ink);
+}
+
+.hz-record__ref {
+  margin-inline-start: auto;
+}
+
+/* ───────── scene divider ─────────
+   A short standing wave (plugins/hizumi-scenes.mjs draws it per story day). It swings in place,
+   nodes fixed, like the hull's hum; the global motion rules stop it for reduced motion. */
+.hz-wave {
+  display: block;
+  inline-size: 7.5rem;
+  block-size: 1rem;
+  margin: -0.35rem auto 1.15rem;
+  overflow: visible;
+  color: color-mix(in srgb, var(--hz-violet) 72%, transparent);
+}
+
+.hz-wave path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transform-box: view-box;
+  transform-origin: 0 8px;
+  animation: hz-standing 2.8s ease-in-out infinite alternate;
+}
+
+.hz-scene[data-track="b"] .hz-wave {
+  color: color-mix(in srgb, var(--hz-ledger) 62%, transparent);
+}
+
+.hz-scene[data-track="r"] .hz-wave {
+  color: rgba(22, 25, 29, 0.42);
+}
+
+@keyframes hz-standing {
+  from {
+    transform: scaleY(1);
+  }
+
+  to {
+    transform: scaleY(-1);
+  }
+}
+
+/* ───────── seams between tracks ─────────
+   A thin band of two gratings; when it comes into view they slide into phase once. */
+.hz-scene[data-switch] {
+  margin-block-start: 26px;
+  border-block-start: 1px solid var(--hz-line);
+}
+
+.hz-scene[data-switch]::before {
+  position: absolute;
+  inset-block-start: -27px;
+  inset-inline: -1px;
+  block-size: 26px;
+  content: "";
+  background:
+    repeating-linear-gradient(90deg, rgba(169, 155, 255, 0.55) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(90deg, rgba(169, 188, 203, 0.45) 0 1px, transparent 1px 6.6px);
+  background-size: 100% 100%;
+  opacity: 0.35;
+}
+
+.hz-scene[data-switch].is-seen::before {
+  animation: hz-seam 600ms var(--hz-ease) both;
+}
+
+@keyframes hz-seam {
+  from {
+    opacity: 0.9;
+    background-position:
+      0 0,
+      40px 0;
+  }
+
+  to {
+    opacity: 0.35;
+    background-position:
+      0 0,
+      0 0;
+  }
+}
+
+/* Chapter 4: the call drops. The band collapses to a flat line instead. */
+.hz-scene[data-seam="call-drop"]::before {
+  background: linear-gradient(180deg, transparent 12px, rgba(230, 236, 242, 0.5) 12px 13px, transparent 13px);
+  opacity: 1;
+}
+
+.hz-scene[data-seam="call-drop"].is-seen::before {
+  animation: hz-call-drop 1.4s steps(1, end) both;
+}
+
+@keyframes hz-call-drop {
+  0% {
+    background:
+      repeating-linear-gradient(90deg, rgba(169, 155, 255, 0.7) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(90deg, rgba(169, 188, 203, 0.6) 0 1px, transparent 1px 4.4px);
+  }
+
+  30% {
+    background:
+      repeating-linear-gradient(90deg, rgba(169, 155, 255, 0.5) 0 1px, transparent 1px 11px),
+      repeating-linear-gradient(90deg, rgba(169, 188, 203, 0.4) 0 2px, transparent 2px 17px);
+  }
+
+  55% {
+    background: repeating-linear-gradient(90deg, rgba(169, 155, 255, 0.35) 0 1px, transparent 1px 29px);
+  }
+
+  80%,
+  100% {
+    background: linear-gradient(180deg, transparent 12px, rgba(230, 236, 242, 0.5) 12px 13px, transparent 13px);
+  }
+}
+
+/* ───────── scene rail (right edge) ───────── */
+.hz-scenerail {
+  position: fixed;
+  inset-block: calc(var(--hz-topbar) + 18px) 18px;
+  inset-inline-end: 12px;
+  z-index: 2;
+  inline-size: 10px;
+  pointer-events: none;
+}
+
+.hz-scenerail::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  inline-size: 1px;
+  content: "";
+  background: var(--hz-line);
+}
+
+.hz-scenerail::after {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(var(--hz-read, 0) * 100%);
+  inline-size: 9px;
+  block-size: 2px;
+  content: "";
+  background: var(--hz-ink);
+  box-shadow: 0 0 8px rgba(169, 155, 255, 0.9);
+}
+
+.hz-scenerail i {
+  position: absolute;
+  inset-block-start: var(--at);
+  inset-inline-start: 2px;
+  inline-size: 5px;
+  block-size: 5px;
+  background: var(--hz-violet);
+  transform: translateY(-50%);
+}
+
+.hz-scenerail i[data-track="b"] {
+  background: var(--hz-paper);
+}
+
+.hz-scenerail i[data-track="r"],
+.hz-scenerail i[data-track="c"] {
+  background: var(--hz-record-2);
+}
+
+.hz-scenerail i[data-current] {
+  outline: 1px solid var(--hz-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .hz-scenerail {
+    inset-inline-end: 3px;
+  }
+}
+
+/* Top bar on a paper scene: lighter so the bar reads as part of the sheet. */
+body[data-hz-track="b"] .hz-topbar {
+  border-block-end-color: var(--hz-grid-strong);
+}
+
+/* ───────── resume highlight ───────── */
+.hz-resume-flash {
+  animation: hz-resume 3s var(--hz-ease);
+}
+
+@keyframes hz-resume {
+  0%,
+  35% {
+    box-shadow: -14px 0 0 -10px var(--hz-violet);
+    background: rgba(169, 155, 255, 0.12);
+  }
+}
+
+/* ───────── end of chapter ───────── */
+.hz-end {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  margin-block: 2.6rem 1.4rem;
+  text-align: center;
+}
+
+.hz-end svg {
+  inline-size: min(260px, 70%);
+  block-size: 28px;
+  color: var(--hz-violet);
+}
+
+.hz-end p {
+  margin: 0;
+  font-family: var(--hz-font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-chapter-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.hz-chapter-nav a {
+  display: grid;
+  gap: 0.15rem;
+  min-block-size: 64px;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--hz-line);
+  background: color-mix(in srgb, var(--hz-steel-900) 86%, transparent);
+  text-decoration: none;
+}
+
+.hz-chapter-nav a:hover {
+  border-color: var(--hz-violet);
+}
+
+.hz-chapter-nav small {
+  font-family: var(--hz-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-chapter-nav span {
+  font-family: var(--hz-font-sign);
+  font-size: 0.92rem;
+}
+
+.hz-chapter-nav [data-dir="next"] {
+  text-align: end;
+}
+
+.hz-chapter-nav [data-dir="contents"] {
+  place-content: center;
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .hz-chapter-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hz-chapter-nav [data-dir="contents"] {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* Locked extra: the beacon waits */
+.hz-locked article.hz-chapter,
+.hz-locked .hz-end,
+.hz-locked .hz-chapter-nav {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hz-backdrop__layer {
+    transition: none;
+  }
+}

@@ -44,11 +44,25 @@ import {
   volumeOrbits,
 } from "./library-book";
 import type { BookPlacement, DraftPath, Hall, Orbit, PageLife, StageShelf, Tome } from "./library-book";
+import {
+  FALL_SHARE,
+  candleLeft,
+  drawFall,
+  drawLantern,
+  drawRainGlass,
+  drawSnowGlass,
+  glassPath,
+  librarianX,
+  lightningFlash,
+  type Fall,
+  type Glass,
+} from "./library-life";
 import { flareSprite, paintDither, radialSprite } from "./scene-paint";
 import type { Surface } from "./scene-paint";
 import { TAU, buildWindLut, clamp, lerp, pointInRect, smoothstep } from "./world/geom";
 import { collectPlanes, createHubScene, staticDpr } from "./world/kit";
 import { cardColumn } from "./world/page-model-core";
+import { createDirector, type DirectorEnv, type WorldEventDef } from "./world/world-core";
 import type {
   BindOptions,
   CardInfo,
@@ -202,6 +216,26 @@ const FLIP_SEGMENTS = 14;
 const COMET_CAP = 8;
 const BORN_LIFE_S = 40;
 const MOTE_CAP = 360;
+/**
+ * Root light and breath vars are written twice a second: each write restyles the whole page,
+ * and the steps between writes are too small to see on the ribbon, pill and ornament they tint.
+ */
+const ROOT_EVERY_S = 0.5;
+
+/** The weather beyond the lancets, picked once a day. */
+const WEATHER = { clear: 5, rain: 3, snow: 2 } as const;
+
+type LibraryEvent = "draft" | "starfall" | "librarian" | "lightning";
+/**
+ * A draft through the hall, a star falling from the vault into the grimoire, the night
+ * librarian's lantern behind the stage shelf, and a distant flash beyond the rain.
+ */
+const EVENTS: readonly WorldEventDef<LibraryEvent>[] = [
+  { key: "draft", everyS: 150, durationS: 2.4, firstAfterS: 25 },
+  { key: "starfall", everyS: 600, durationS: 5, window: "mid", big: true, firstAfterS: 40 },
+  { key: "librarian", everyS: 420, durationS: 30, window: "stage", phases: ["late", "deep", "predawn"], heavy: true, firstAfterS: 30 },
+  { key: "lightning", everyS: 45, durationS: 2.5, weather: ["rain"], firstAfterS: 12 },
+];
 
 /* ------------------------------------------------------------------ painters: far hall and rose window */
 
@@ -1182,6 +1216,20 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
   let nextFlipAt = 3;
   const stage = { pull: null as string | null, pullAt: -10, tiltDir: 0, tiltAt: -10, slide: null as { slug: string; at: number } | null };
   let wave: { at: number; x: number; y: number } | null = null;
+  let rootAt = -Infinity;
+
+  // The library's own life: the night clock, the day's weather and the events it plays.
+  const weather = ctx.world.weather(WEATHER);
+  let night = ctx.world.clock();
+  let nightAt = 0;
+  const director = createDirector(EVENTS, { seed: ctx.seed, force: ctx.world.forceEvent });
+  /** The falling star's path while one falls, and whether it has reached the book. */
+  let fall: Fall | null = null;
+  let fallLanded = false;
+  /** Pages still to lift in the current draft, and when the next goes. */
+  let draftLeft = 0;
+  let draftNextAt = 0;
+  const glass: Glass = { x: 0, w: 0, top: 0, bottom: 0 };
 
   /* ---------------- shelves (lazy) ---------------- */
 
@@ -1891,6 +1939,9 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
     return sum;
   };
 
+  /** The moonlight through the lancets under the day's weather (and a flash). */
+  let shaftLight = 1;
+
   const drawShafts = (g: Ctx, still: boolean) => {
     if (!shafts.length) return;
     g.save();
@@ -1903,7 +1954,7 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
       g.clip();
       g.translate(s.x, s.y);
       g.rotate(s.angle);
-      g.globalAlpha = clamp(s.alpha * breatheS, 0, 0.18);
+      g.globalAlpha = clamp(s.alpha * breatheS * shaftLight, 0, 0.3);
       g.drawImage(ray, -s.width / 2, 0, s.width, s.length);
       g.restore();
     }
@@ -1937,7 +1988,7 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
   const drawFlames = (g: Ctx, still: boolean) => {
     const paintFlame = shelfMods?.[1].paintFlame;
     for (const fl of flames) {
-      const k = (still ? 1 : flicker(simT, fl.phase)) * (introAt !== null && !still ? introLight(simT - introAt, fl.y, H) : 1);
+      const k = flameK(fl.phase, still) * (introAt !== null && !still ? introLight(simT - introAt, fl.y, H) : 1);
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = 0.22 * k;
       g.drawImage(warmGlow, fl.x - 70, fl.y - 74, 140, 140);
@@ -2315,6 +2366,12 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
     blit(g, stageSurf, w, h);
     const shelf = stageLayout;
     if (!shelf) return;
+    // The night librarian's lantern passing behind the shelf; the tomes stand dark against it.
+    const walk = still ? -1 : director.progress("librarian", simT);
+    if (walk >= 0) {
+      const tall = shelf.tomes.reduce((m, t) => Math.max(m, t.h), 0) || shelf.plank.h * 6;
+      drawLantern(g, librarianX(walk, shelf.plank.x - 40, shelf.plank.x + shelf.plank.w + 40), shelf.plank.y - tall * 0.55, simT, walk, warmGlow);
+    }
     shelf.tomes.forEach((t, i) => {
       const pulled = t.resume || t.slug === stage.pull || t.slug === attended;
       const pullK = still ? (pulled ? 1 : 0) : t.slug === stage.pull ? smoothstep(0, 0.4, simT - stage.pullAt) * (1 - smoothstep(3, 3.6, simT - stage.pullAt)) : pulled ? 1 : 0;
@@ -2328,7 +2385,7 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
       g.fillRect(c.x - 2.5, c.y - 16, 5, 16);
       g.fillStyle = css(BRASS);
       g.fillRect(c.x - 6, c.y - 2, 12, 2);
-      const k = still ? 1 : flicker(simT, 4.2);
+      const k = flameK(4.2, still);
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = 0.5 * k;
       g.drawImage(warmGlow, c.x - 40, c.y - 60, 80, 80);
@@ -2437,11 +2494,13 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
     g.moveTo(cx - U * 0.16, base - U * 0.42);
     g.quadraticCurveTo(cx, base - U * 0.3, cx + U * 0.16, base - U * 0.42);
     g.stroke();
+    // The candles burn down through the night (world-core clock): tall at dusk, stubs by dawn.
+    const wax = U * (0.04 + 0.1 * candleLeft(night.night));
     for (const dx of [-U * 0.16, 0, U * 0.16]) {
-      const top = base - U * (dx === 0 ? 0.6 : 0.5);
+      const top = base - U * (dx === 0 ? 0.52 : 0.42) - wax;
       g.fillStyle = css([236, 222, 196]);
-      g.fillRect(cx + dx - 2.4, top, 4.8, U * 0.08);
-      const k = still ? 1 : flicker(simT, dx * 0.1 + 2);
+      g.fillRect(cx + dx - 2.4, top, 4.8, wax);
+      const k = flameK(dx * 0.1 + 2, still);
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = 0.35 * k;
       g.drawImage(warmGlow, cx + dx - 44, top - 50, 88, 88);
@@ -2476,6 +2535,10 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
     g.beginPath();
     g.arc(ax, ay, 2.2, 0, TAU);
     g.fill();
+    // The falling star, from where it enters the window down to the open book.
+    const r = f.win.mid;
+    const fallP = still ? -1 : director.progress("starfall", simT);
+    if (fall && r && fallP >= 0) drawFall(g, fall, fallP, motes[0], flare, r.x, scrollY + r.y);
   };
 
   const drawGround = (g: Ctx, f: HubFrame, still: boolean) => {
@@ -2728,12 +2791,113 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
       const fl = flames[Math.floor(rng() * flames.length)];
       spawnMote(fl.x, fl.y - 6, 2, range(0.8, 1.6), range(1, 2.4), range(-10, 10), range(-50, -24));
     }
+    stepWorld(f, dt);
+  };
+
+  /* ---------------- the library's own life ---------------- */
+
+  /**
+   * The star's way into the open grimoire, in document px: from high in one corner of the
+   * lectern's own window, so no card row hides it on the way down.
+   */
+  const fallPath = (f: HubFrame): Fall | null => {
+    const r = f.win.mid;
+    const book = lecternBookAt;
+    if (!r || !book) return null;
+    const side = rng() < 0.5 ? -1 : 1;
+    const top = snap.windows.mid.y;
+    return {
+      fromX: r.x + r.w * (side < 0 ? 0.14 : 0.86),
+      fromY: top + Math.min(24, r.h * 0.08),
+      toX: r.x + book.x,
+      toY: top + book.y - book.depth * 0.5,
+      bend: side * range(0.12, 0.24),
+    };
+  };
+
+  /** 0..1 how hard the current draft bends the flames. */
+  let draftK = 0;
+
+  /** A flame's size and brightness: the candle flicker, guttering while a draft blows. */
+  const flameK = (phase: number, still: boolean): number => (still ? 1 : 1 + (flicker(simT, phase) - 1) * (1 + 2.5 * draftK) - 0.12 * draftK);
+
+  const stepWorld = (f: HubFrame, dt: number) => {
+    if (simT - nightAt > 30) {
+      nightAt = simT;
+      night = ctx.world.clock();
+    }
+    const env: DirectorEnv = { visible: (name) => f.win[name] !== null, phase: night.phase, weather, tier: f.tier };
+    for (const e of director.step(simT, dt, env)) {
+      if (e.key === "draft") {
+        draftLeft = snap.mode === "phone" ? 3 : 5;
+        draftNextAt = simT;
+        const push = rng() < 0.5 ? -1 : 1;
+        for (let i = 0; i < mote.count; i++) mote.vx[i] += push * range(30, 70);
+      } else if (e.key === "starfall") {
+        fall = fallPath(f);
+        fallLanded = false;
+      }
+    }
+    const draftP = director.progress("draft", simT);
+    draftK = draftP >= 0 ? Math.sin(Math.PI * draftP) : 0;
+    if (draftLeft > 0 && simT >= draftNextAt && paths.length) {
+      const path = paths[Math.floor(rng() * paths.length)];
+      spawnPage(path, range(0, 0.05), false, null);
+      draftLeft--;
+      draftNextAt = simT + range(0.18, 0.4);
+    }
+    const fallP = director.progress("starfall", simT);
+    if (fallP < 0) fall = null;
+    else {
+      // The lectern's book is placed when the window first draws, which can be a frame after the event starts.
+      if (!fall && fallP < 0.2) fall = fallPath(f);
+      if (fall && !fallLanded && fallP >= FALL_SHARE) {
+        fallLanded = true;
+        burst(f);
+      }
+    }
+  };
+
+  /** Weather beyond the lancet glass and the distant flash, clipped to each window's arch. */
+  const drawLancetWeather = (g: Ctx, f: HubFrame, still: boolean, flash: number) => {
+    if (weather === "clear" && flash <= 0) return;
+    const vaultY = f.staticY[VAULT] ?? 0;
+    hall.lancets.forEach((l, i) => {
+      glass.x = l.x;
+      glass.w = l.w;
+      glass.top = l.top - vaultY;
+      glass.bottom = l.bottom - vaultY;
+      if (glass.bottom < 0 || glass.top > H) return;
+      g.save();
+      glassPath(g, glass);
+      g.clip();
+      const t = still ? 7 : simT;
+      const amount = tier === 2 ? 0.5 : 1;
+      // An overcast sky dims the glass and most of its painted stars behind the rain or snow.
+      if (weather !== "clear") {
+        g.fillStyle = "rgba(12,16,36,0.38)";
+        g.fillRect(glass.x - glass.w, glass.top, glass.w * 2, glass.bottom - glass.top);
+      }
+      if (weather === "rain") drawRainGlass(g, glass, t, amount, ctx.seed + 11 * i);
+      else if (weather === "snow") drawSnowGlass(g, glass, t, amount, ctx.seed + 11 * i);
+      if (flash > 0.01) {
+        g.globalCompositeOperation = "lighter";
+        g.fillStyle = `rgba(190,205,255,${(0.45 * flash).toFixed(3)})`;
+        g.fillRect(glass.x - glass.w, glass.top, glass.w * 2, glass.bottom - glass.top);
+        g.globalCompositeOperation = "source-over";
+      }
+      g.restore();
+    });
   };
 
   const drawSky = (g: Ctx, f: HubFrame, still: boolean) => {
     const vaultY = f.staticY[VAULT] ?? 0;
     layShafts(vaultY);
     visibleSconces(f);
+    const flash = still ? 0 : lightningFlash(director.progress("lightning", simT));
+    drawLancetWeather(g, f, still, flash);
+    // Cloud thins the moonlight through the lancets; a flash floods them for a moment.
+    shaftLight = (weather === "rain" ? 0.55 : weather === "snow" ? 0.8 : 1) * (1 + 1.6 * flash);
     drawShafts(g, still);
     drawBandLight(g, still);
     drawFlames(g, still);
@@ -2749,6 +2913,8 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
       g.globalAlpha = 1;
     });
     drawComets(g, f);
+    const fallP = still ? -1 : director.progress("starfall", simT);
+    if (fall && fallP >= 0) drawFall(g, fall, fallP, motes[0], flare, 0, scrollY);
     if (pointerGlow > 0.02 && !still) {
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = 0.2 * pointerGlow;
@@ -2842,7 +3008,10 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
       drawWindows(gx, f, false);
       drawPages(gx, f);
       updateKeyLight(f, false);
-      out.root(rootVars());
+      if (simT - rootAt >= ROOT_EVERY_S || simT < rootAt) {
+        rootAt = simT;
+        out.root(rootVars());
+      }
     },
     still(f, gx) {
       lastFrame = f;
@@ -2911,6 +3080,9 @@ export function buildLibrary(ctx: HubBuildContext, planes: HubPlanes): HubSceneH
       if (name === "ground") return wave || groundDirty ? (t === 2 ? 30 : Infinity) : 0;
       return t === 2 ? 30 : Infinity;
     },
+    // Drifting pages, motes and candle flicker read the same at 20-25 frames a second; a falling
+    // star crosses the hall fast, so the page rests at 30 while one falls.
+    restFrameMs: (t) => (fall ? 30 : t === 2 ? 50 : 40),
     dispose() {
       ctx.paint.cancel();
       pages.length = 0;

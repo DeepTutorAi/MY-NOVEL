@@ -1,0 +1,213 @@
+---
+// The opening of an act (chapters 1, 4, 6 and 10): a native <dialog> opened with showModal() by
+// scripts/hizumi/cutscene/index.ts on the shared runner (scripts/_shared/cutscene/runner.ts): once
+// per day from 06:00, never on ?resume=1 or back/forward, forced with ?cutscene=replay, skippable at
+// any moment. The text card is real text; the stage is decorative and drawn by the act's scene.
+// The inline gate below is the no-flash cover: it mirrors playedToday()/shouldPlay() of the shared
+// core and hides the page until the dialog opens, with a 2.5 s safety timeout.
+import { ACT_LABELS } from "../../data/hizumi/entries";
+
+interface Props {
+  act: 1 | 2 | 3 | 4;
+  /** The chapter's own label, shown under the act. */
+  label: string;
+}
+
+const { act, label } = Astro.props;
+const DAYS: Record<1 | 2 | 3 | 4, string> = { 1: "วันที่ 1–2", 2: "วันที่ 3", 3: "วันที่ 4", 4: "คืนที่ 4 ถึงรุ่งเช้าวันที่ 5" };
+const PROMPTS: Record<1 | 2 | 3 | 4, string> = {
+  1: "กดค้างที่ปุ่มเพื่อลดเสียงหอนของไมโครโฟน",
+  2: "ลองโทรกลับอีกครั้ง",
+  3: "ลากหรือกดปุ่มเพื่อเพิ่มความถี่",
+  4: "กดค้างเพื่อขึ้นไปชั้นบน",
+};
+---
+
+<dialog class="hz-cutscene" data-act={act} data-state="idle" data-dev={import.meta.env.DEV ? "" : undefined} aria-labelledby="hz-cutscene-act" aria-describedby="hz-cutscene-text">
+  <div class="hz-cutscene__stage" data-cutscene-stage aria-hidden="true"></div>
+  <div class="hz-cutscene__card">
+    <p class="hz-cutscene__act" id="hz-cutscene-act">{ACT_LABELS[act]}</p>
+    <p class="hz-cutscene__text" id="hz-cutscene-text">{DAYS[act]} · {label}</p>
+    <p class="hz-cutscene__prompt" data-cutscene-prompt>{PROMPTS[act]}</p>
+    <button type="button" class="hz-btn hz-btn--primary" data-cutscene-start hidden>เริ่มอ่าน</button>
+  </div>
+  <div class="hz-cutscene__controls" data-cutscene-controls></div>
+  <button type="button" class="hz-btn hz-cutscene__skip" data-cutscene-skip autofocus>ข้าม</button>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const COVER = "hz-cutscene-pending";
+    function playedToday(stored, now) {
+      var text = typeof stored === "string" ? stored.trim() : "";
+      if (text === "") return false;
+      var at = /^-?\d+$/.test(text) ? Number(text) : Date.parse(text);
+      if (!isFinite(at) || at < 0 || at > 8.64e15) return false;
+      var start = new Date(now.getTime());
+      start.setHours(6, 0, 0, 0);
+      if (start.getTime() > now.getTime()) start.setDate(start.getDate() - 1);
+      var end = new Date(start.getTime());
+      end.setDate(end.getDate() + 1);
+      return at >= start.getTime() && at < end.getTime();
+    }
+    function covers(search, traverse, stored, now, dev) {
+      var params = new URLSearchParams(search);
+      var mode = params.get("cutscene");
+      if (mode === "replay" || (mode === "force" && dev)) return true;
+      return params.get("resume") !== "1" && !traverse && !playedToday(stored, now);
+    }
+    const entry = performance.getEntriesByType("navigation")[0];
+    const nav = (window.__hzCutsceneNav = {
+      path: location.pathname,
+      search: location.search,
+      traverse: !!entry && entry.type === "back_forward",
+    });
+    let timer = 0;
+    nav.hold = (ms) => {
+      if (!document.documentElement.classList.contains(COVER)) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => document.documentElement.classList.remove(COVER), ms);
+    };
+    const dialog = document.querySelector("dialog.hz-cutscene");
+    if (!dialog) return;
+    let stored = null;
+    try {
+      stored = localStorage.getItem("hzm:cutscene:played:" + dialog.dataset.act);
+    } catch (e) {}
+    if (!covers(location.search, nav.traverse, stored, new Date(), dialog.hasAttribute("data-dev"))) return;
+    document.documentElement.classList.add(COVER);
+    timer = window.setTimeout(() => document.documentElement.classList.remove(COVER), 2500);
+  })();
+</script>
+
+<script>
+  import { setupActCutscene } from "../../scripts/hizumi/cutscene/index";
+
+  setupActCutscene();
+</script>
+
+<style is:global>
+  html.hz-cutscene-pending body::after {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    content: "";
+    background: #05070c;
+  }
+
+  .hz-cutscene {
+    position: fixed;
+    inset: 0;
+    inline-size: 100vw;
+    max-inline-size: none;
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    border: 0;
+    background: #05070c;
+    color: var(--hz-ink);
+    font-family: var(--hz-font-body);
+  }
+
+  .hz-cutscene::backdrop {
+    background: #05070c;
+  }
+
+  .hz-cutscene[open] {
+    display: grid;
+    grid-template-rows: 1fr auto;
+  }
+
+  .hz-cutscene__stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hz-cutscene__stage canvas {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .hz-cutscene__card {
+    position: relative;
+    align-self: end;
+    justify-self: center;
+    display: grid;
+    gap: 0.35rem;
+    justify-items: center;
+    inline-size: min(36rem, calc(100vw - 32px));
+    margin-block-end: clamp(84px, 14vh, 130px);
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--hz-line);
+    background: color-mix(in srgb, #05070c 72%, transparent);
+    text-align: center;
+  }
+
+  .hz-cutscene__act {
+    margin: 0;
+    font-family: var(--hz-font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.3em;
+    color: var(--hz-violet);
+  }
+
+  .hz-cutscene__text {
+    margin: 0;
+    font-family: var(--hz-font-sign);
+    font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+    font-weight: 600;
+  }
+
+  .hz-cutscene__prompt {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--hz-ink-dim);
+  }
+
+  .hz-cutscene[data-mode="still"] .hz-cutscene__prompt {
+    display: none;
+  }
+
+  .hz-cutscene__controls {
+    position: fixed;
+    inset-block-end: 22px;
+    inset-inline-start: 50%;
+    display: flex;
+    gap: 0.5rem;
+    transform: translateX(-50%);
+  }
+
+  .hz-cutscene[data-mode="still"] .hz-cutscene__controls {
+    display: none;
+  }
+
+  .hz-cutscene__skip {
+    position: fixed;
+    inset-block-end: 22px;
+    inset-inline-end: 22px;
+  }
+
+  .hz-cutscene .hz-hold {
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  .hz-cutscene .hz-hold[data-holding] {
+    border-color: var(--hz-violet);
+    background: color-mix(in srgb, var(--hz-violet) 30%, var(--hz-steel-800));
+  }
+
+  @media (max-width: 560px) {
+    .hz-cutscene__controls {
+      inset-inline-start: 16px;
+      transform: none;
+    }
+
+    .hz-cutscene__skip {
+      inset-inline-end: 16px;
+    }
+  }
+</style>

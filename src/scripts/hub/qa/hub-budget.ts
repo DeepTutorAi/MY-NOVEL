@@ -24,7 +24,8 @@ import { tokenize } from "./css";
 const KB = 1024;
 // sharedKb 13 (spec 2.15 says 9): build lead decision B2. The shared world chunk is lazy and loads with the scene;
 // it also carries output-core and calendar-core, which chrome's lazy modules share, and the scene-runtime the kit wraps.
-const LIMITS = { sceneKb: 30, sharedKb: 13, chromeKb: 10, bridgeKb: 1.4, themeCssKb: 5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
+// Raised to 15 on 2026-11-25 for world-core (night clock, daily weather, event director), which all five scenes share.
+const LIMITS = { sceneKb: 30, sharedKb: 15, chromeKb: 10, bridgeKb: 1.4, themeCssKb: 5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
 /** Scene module per theme. */
 const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
   "pages-stars": ["library-scene"],

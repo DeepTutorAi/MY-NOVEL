@@ -1,0 +1,35 @@
+---
+import { withBase } from "../../utils/base-path";
+import type { HizumiSection } from "../../layouts/hizumi/HizumiBaseLayout.astro";
+
+interface Props {
+  section: HizumiSection;
+}
+
+const { section } = Astro.props;
+const current = (target: HizumiSection) => (section === target ? "page" : undefined);
+---
+
+<header class="hz-topbar">
+  <a class="hz-topbar__mark" href={withBase("/hizumi/")} aria-label="ฮิซุมิ หน้าแรก">
+    <span class="hz-topbar__kanji" lang="ja" aria-hidden="true">歪み</span>
+    <span class="hz-topbar__th">ฮิซุมิ</span>
+  </a>
+  <nav class="hz-topbar__nav" aria-label="นำทางในเรื่อง">
+    <a href={withBase("/")}>ฮับ</a>
+    <a href={withBase("/hizumi/chapters/")} aria-current={current("contents")}>สารบัญ</a>
+    <a href={withBase("/hizumi/characters/")} aria-current={current("characters")}>ตัวละคร</a>
+  </nav>
+  <div class="hz-topbar__clock" data-hz-clock title="นาฬิกาเรื่อง: วันในเรื่อง และชั่วโมงนับจากเครื่อง AETHEL เริ่มทำงานเกินกำลัง">
+    <span data-hz-clock-day>DAY —</span>
+    <span data-hz-clock-runaway>CAL</span>
+  </div>
+  <button class="hz-topbar__icon" type="button" aria-controls="hz-console" aria-expanded="false" aria-label="เปิดแผงควบคุม" data-hz-console-open>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path>
+      <circle cx="15" cy="7" r="2"></circle>
+      <circle cx="9" cy="17" r="2"></circle>
+    </svg>
+  </button>
+  <div class="hz-runaway" aria-hidden="true"><span data-hz-runaway-bar></span></div>
+</header>

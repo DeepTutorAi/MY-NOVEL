@@ -4,9 +4,14 @@
 import type { Governor, GovernorStats, Tier, TierEnv } from "./types";
 
 export const EMA_ALPHA = 0.05;
-/** Step down when the draw EMA stays above this for DOWN_FRAMES frames. */
+/**
+ * Step down when the draw EMA stays above this for DOWN_FRAMES frames or DOWN_HOLD_MS, whichever
+ * comes first: the same 1.5 s at 60 frames a second, and no slower on a loop that draws fewer
+ * frames (a scene resting at restFrameMs, or a struggling device).
+ */
 export const DOWN_MS = 5.0;
 export const DOWN_FRAMES = 90;
+export const DOWN_HOLD_MS = 1500;
 /** Step up (never above the start tier) when the EMA stays below this for UP_HOLD_MS. */
 export const UP_MS = 2.6;
 export const UP_HOLD_MS = 6000;
@@ -35,6 +40,19 @@ function percentile(values: readonly number[], p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 }
 
+/**
+ * Whether percentile(values, p) is above x, without sorting (the governor asks every frame):
+ * the k-th smallest value is above x exactly when at most k values are at or below x.
+ */
+export function percentileAbove(values: readonly number[], p: number, x: number): boolean {
+  const n = values.length;
+  if (n === 0) return false;
+  const k = Math.min(n - 1, Math.floor(p * n));
+  let atMost = 0;
+  for (const v of values) if (v <= x) atMost++;
+  return atMost <= k;
+}
+
 export function createGovernor(start: Tier): Governor {
   let tier: Tier = start;
   let frames = 0;
@@ -42,6 +60,7 @@ export function createGovernor(start: Tier): Governor {
   let sum = 0;
   let ema = 0;
   let above = 0;
+  let aboveSince: number | null = null;
   let belowSince: number | null = null;
   let lastChange = -Infinity;
   let vsync = Infinity;
@@ -52,6 +71,7 @@ export function createGovernor(start: Tier): Governor {
     tier = next;
     lastChange = nowMs;
     above = 0;
+    aboveSince = null;
     belowSince = null;
     intervals = [];
   };
@@ -76,14 +96,15 @@ export function createGovernor(start: Tier): Governor {
       }
 
       above = ema > DOWN_MS ? above + 1 : 0;
+      if (ema > DOWN_MS) aboveSince ??= nowMs;
+      else aboveSince = null;
       if (ema < UP_MS) belowSince ??= nowMs;
       else belowSince = null;
 
       if (nowMs - lastChange < CHANGE_GAP_MS) return tier;
 
-      const slow = above >= DOWN_FRAMES;
-      const dropping =
-        ema <= DOWN_MS && intervals.length >= DROP_WINDOW && percentile(intervals, 0.9) > DROP_FACTOR * vsync;
+      const slow = above >= DOWN_FRAMES || (aboveSince !== null && nowMs - aboveSince >= DOWN_HOLD_MS);
+      const dropping = ema <= DOWN_MS && intervals.length >= DROP_WINDOW && percentileAbove(intervals, 0.9, DROP_FACTOR * vsync);
       if ((slow || dropping) && tier < 2) {
         change((tier + 1) as Tier, nowMs);
       } else if (belowSince !== null && nowMs - belowSince >= UP_HOLD_MS && tier > start) {

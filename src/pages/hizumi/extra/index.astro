@@ -1,0 +1,71 @@
+---
+// The extras wait for the EPIRB's signal: they open after chapter 12 is finished and enough chapters
+// were read for real (active time), or with the developer key shared by every novel. Client-side
+// spoiler protection only, like the other novels' extras (scripts/hizumi/extra.ts).
+import { getCollection } from "astro:content";
+import HizumiBaseLayout from "../../../layouts/hizumi/HizumiBaseLayout.astro";
+import { EXTRA_SECRET_READS } from "../../../scripts/hizumi/progress-core";
+import { formatReadingTime } from "../../../utils/reading-time";
+import { withBase } from "../../../utils/base-path";
+import "../../../styles/hizumi/extra.css";
+
+const extras = (await getCollection("hizumiExtras")).sort((a, b) => a.data.number - b.data.number);
+---
+
+<HizumiBaseLayout title="ตอนพิเศษ" section="extra" bodyClass="hz-extra-page">
+  <main id="hz-main" class="hz-beacon" tabindex="-1" data-hz-beacon data-state="waiting">
+    <header class="hz-beacon__head">
+      <p class="hz-kicker">EPIRB · EMERGENCY POSITION-INDICATING RADIO BEACON</p>
+      <h1 class="hz-beacon__title"><span class="hz-interfere" data-resolve>ตอนพิเศษ</span></h1>
+    </header>
+
+    <section class="hz-beacon__panel" aria-labelledby="hz-beacon-status">
+      <div class="hz-beacon__light" aria-hidden="true"><span></span></div>
+      <div class="hz-beacon__readout">
+        <p class="hz-beacon__status" id="hz-beacon-status" data-beacon-status role="status">รอสัญญาณจากเรือชูชีพ</p>
+        <ul class="hz-beacon__checks">
+          <li data-check="last">อ่านจบบทที่ 12</li>
+          <li data-check="reads">
+            อ่านอย่างตั้งใจครบ <span data-check-count>0</span> จาก {EXTRA_SECRET_READS} บท (บทที่ 1–12)
+          </li>
+        </ul>
+        <p class="hz-beacon__note">นับเฉพาะเวลาที่อ่านอยู่จริงบนหน้านั้น</p>
+      </div>
+    </section>
+
+    <section class="hz-beacon__list" aria-label="ตอนพิเศษทั้งหมด" data-beacon-list hidden>
+      <ol>
+        {
+          extras.map((entry) => (
+            <li>
+              <a href={withBase(`/hizumi/extra/${entry.id}/`)} class="hz-beacon__extra">
+                <span class="hz-beacon__extra-kicker">{entry.data.kicker}</span>
+                <span class="hz-beacon__extra-title">{entry.data.title}</span>
+                <span class="hz-beacon__extra-meta">{formatReadingTime(entry.data.readingMinutes)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <details class="hz-beacon__dev" data-dev-key>
+      <summary>ทางลัดผู้พัฒนา</summary>
+      <div class="hz-beacon__devrow">
+        <label for="hz-dev-key">รหัสผู้พัฒนา</label>
+        <input id="hz-dev-key" type="password" autocomplete="off" data-bypass-input />
+        <button type="button" class="hz-btn" data-bypass-btn>เปิด</button>
+      </div>
+      <p class="hz-beacon__error" role="status" data-bypass-error hidden>รหัสไม่ถูกต้อง</p>
+      <p class="hz-beacon__hint" data-bypass-hint hidden></p>
+    </details>
+  </main>
+</HizumiBaseLayout>
+
+<script>
+  import { setupBeacon } from "../../../scripts/hizumi/extra";
+  import { resolveTitles } from "../../../scripts/hizumi/interfere";
+
+  setupBeacon();
+  resolveTitles();
+</script>

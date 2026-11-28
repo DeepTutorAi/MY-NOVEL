@@ -1,0 +1,366 @@
+/* Reading guide and immersive mode (components/hizumi/ReadingGuide.astro, scripts/hizumi/guide.ts and
+   immersion.ts). The guide stays out of the column: in the left margin on wide screens, a strip under
+   the top bar that slides away on narrow ones. Nothing here moves the prose. */
+
+/* ───────── where the scene is ───────── */
+.hz-guide {
+  position: fixed;
+  inset-block-end: 22px;
+  inset-inline-start: max(16px, calc(50vw - 22rem - 236px));
+  z-index: 20;
+  display: grid;
+  gap: 0.45rem;
+  inline-size: 204px;
+  padding: 0.8rem 0.85rem 0.75rem;
+  border: 1px solid var(--hz-line);
+  background: color-mix(in srgb, var(--hz-steel-900) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--hz-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-guide[hidden] {
+  display: none;
+}
+
+.hz-guide__kicker {
+  margin: 0;
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--hz-ink-dim) 80%, transparent);
+}
+
+.hz-guide__ship {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.hz-guide__hull {
+  fill: none;
+  stroke: var(--hz-line-strong);
+  stroke-width: 1;
+}
+
+.hz-guide__ship g line {
+  stroke: var(--hz-line);
+  stroke-width: 1;
+}
+
+.hz-guide__ship g text {
+  fill: color-mix(in srgb, var(--hz-ink-dim) 70%, transparent);
+  font-family: var(--hz-font-mono);
+  font-size: 7px;
+}
+
+.hz-guide__ship g[data-current] line {
+  stroke: var(--hz-amber);
+  stroke-width: 3;
+}
+
+.hz-guide__ship g[data-current] text {
+  fill: var(--hz-amber);
+}
+
+.hz-guide__frame {
+  stroke: var(--hz-violet);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0;
+}
+
+.hz-guide__frame[data-shown] {
+  opacity: 1;
+}
+
+.hz-guide:not([data-on-deck]) .hz-guide__ship {
+  opacity: 0.35;
+}
+
+.hz-guide__where {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.hz-guide__deck {
+  color: var(--hz-ink);
+}
+
+.hz-guide__place {
+  font-family: var(--hz-font-sign);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  color: var(--hz-ink);
+}
+
+.hz-guide__days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hz-guide__days li {
+  display: grid;
+  place-items: center;
+  block-size: 18px;
+  border: 1px solid var(--hz-line);
+  color: color-mix(in srgb, var(--hz-ink-dim) 75%, transparent);
+}
+
+.hz-guide__days li[data-past] {
+  border-color: var(--hz-line-strong);
+  background: color-mix(in srgb, var(--hz-violet) 12%, transparent);
+}
+
+.hz-guide__days li[data-current] {
+  border-color: var(--hz-violet);
+  background: color-mix(in srgb, var(--hz-violet) 32%, transparent);
+  color: var(--hz-ink);
+}
+
+.hz-guide__time {
+  margin: 0;
+  color: var(--hz-ink);
+}
+
+/* Narrow screens: one line under the top bar, shown on each change of scene. */
+@media (max-width: 1179px) {
+  .hz-guide {
+    inset-block: var(--hz-topbar) auto;
+    inset-inline: 0;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.6rem;
+    inline-size: auto;
+    min-block-size: 30px;
+    padding: 0.3rem clamp(12px, 3vw, 24px);
+    border-inline: 0;
+    border-block-start: 0;
+    transform: translateY(-110%);
+    opacity: 0;
+    transition:
+      transform 320ms var(--hz-ease),
+      opacity 320ms var(--hz-ease);
+    z-index: 9;
+  }
+
+  .hz-guide.is-showing {
+    transform: none;
+    opacity: 1;
+  }
+
+  /* Two classes: the page's `.hz-page svg { display: block }` outranks one. */
+  .hz-guide .hz-guide__kicker,
+  .hz-guide .hz-guide__ship,
+  .hz-guide .hz-guide__days {
+    display: none;
+  }
+
+  .hz-guide__where {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .hz-guide__place {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* The top bar already shows the day and time from 721 px up. */
+@media (min-width: 721px) and (max-width: 1179px) {
+  .hz-guide__time {
+    display: none;
+  }
+}
+
+/* ───────── names and terms ───────── */
+.hz-mention {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.32em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  cursor: help;
+}
+
+.hz-mention[data-kind="term"] {
+  text-decoration-style: dashed;
+}
+
+.hz-mention:hover,
+.hz-mention[aria-expanded="true"] {
+  text-decoration-color: var(--hz-violet);
+}
+
+.hz-mention:focus-visible {
+  outline: 2px solid var(--hz-violet);
+  outline-offset: 2px;
+}
+
+.hz-scene[data-track="b"] .hz-mention:hover,
+.hz-scene[data-track="b"] .hz-mention[aria-expanded="true"],
+.hz-scene[data-track="r"] .hz-mention:hover,
+.hz-scene[data-track="r"] .hz-mention[aria-expanded="true"] {
+  text-decoration-color: var(--hz-ledger);
+}
+
+html[data-hz-guide-off] .hz-mention {
+  text-decoration: none;
+  cursor: text;
+}
+
+.hz-card {
+  position: fixed;
+  z-index: 40;
+  inline-size: min(300px, calc(100vw - 16px));
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--hz-line-strong);
+  border-block-start: 2px solid var(--hz-violet);
+  background: var(--hz-steel-900);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--hz-ink);
+}
+
+.hz-card[hidden] {
+  display: none;
+}
+
+.hz-card p,
+.hz-card ul {
+  margin: 0;
+}
+
+.hz-card__ja {
+  font-family: var(--hz-font-kanji);
+  font-size: 0.8rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-card__title {
+  font-family: var(--hz-font-sign);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.hz-card__role,
+.hz-card__reading {
+  font-size: 0.78rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-card__facts {
+  display: grid;
+  gap: 0.15rem;
+  margin-block-start: 0.45rem !important;
+  padding-inline-start: 1rem;
+  font-size: 0.8rem;
+}
+
+.hz-card__def {
+  margin-block-start: 0.35rem !important;
+}
+
+.hz-card__from {
+  margin-block-start: 0.5rem !important;
+  padding-block-start: 0.45rem;
+  border-block-start: 1px solid var(--hz-line);
+  font-size: 0.78rem;
+  color: var(--hz-amber);
+}
+
+/* ───────── back after days away ───────── */
+.hz-recap {
+  position: fixed;
+  inset-block-end: 18px;
+  inset-inline: 50% auto;
+  z-index: 30;
+  display: grid;
+  gap: 0.45rem;
+  inline-size: min(30rem, calc(100vw - 24px));
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--hz-line-strong);
+  border-inline-start: 3px solid var(--hz-violet);
+  background: var(--hz-steel-900);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+
+.hz-recap[hidden] {
+  display: none;
+}
+
+.hz-recap p {
+  margin: 0;
+}
+
+.hz-recap__away {
+  font-family: var(--hz-font-sign);
+  font-weight: 600;
+}
+
+.hz-recap__where {
+  font-family: var(--hz-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-recap__line {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--hz-ink);
+}
+
+.hz-recap__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.3rem;
+}
+
+/* ───────── immersive: lights out ───────── */
+.hz-backdrop::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: rgba(3, 5, 9, 0.84);
+  opacity: 0;
+  transition: opacity 1.4s var(--hz-ease);
+}
+
+html.hz-dark .hz-backdrop::after {
+  opacity: 1;
+}
+
+.hz-lll {
+  position: fixed;
+  inset-block: var(--hz-topbar) 0;
+  z-index: 2;
+  block-size: calc(100vh - var(--hz-topbar));
+  pointer-events: none;
+}
+
+.hz-lll[hidden] {
+  display: none;
+}

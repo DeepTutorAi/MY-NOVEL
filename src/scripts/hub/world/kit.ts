@@ -18,12 +18,13 @@ import {
 import { release, surface } from "../scene-paint";
 import { lowerFirst, themeByKey } from "../theme-core.mjs";
 import { bus as documentBus } from "./bus";
-import { isoWeek, moonPhase } from "./calendar-core";
+import { isoWeek, localDay, moonPhase } from "./calendar-core";
 import { fnv1a } from "./geom";
 import { createOutput } from "./output";
 import { getPageModel } from "./page-model";
 import { createGovernor, startTier } from "./quality-core";
 import { createSurfaces } from "./surfaces";
+import { nightAt, nightClock, pickWeather, worldParams } from "./world-core";
 import type {
   Ctx,
   HubContexts,
@@ -36,6 +37,7 @@ import type {
   HubSceneOptions,
   HubSceneStats,
   HubThemeKey,
+  HubWorld,
   IdleCallback,
   IdleDeadlineLike,
   KitDeps,
@@ -54,6 +56,13 @@ import type {
 export const KIT_DPR_CAP = 1.5;
 /** A frame is drawn only when at least this long has passed since the last drawn frame. */
 export const FRAME_MIN_MS = 15;
+/** Pointer, scroll or a page event keeps a scene at the full frame rate for this long (restFrameMs). */
+export const REST_AFTER_MS = 2500;
+/**
+ * A resting frame draws on the first tick at least restFrameMs minus this since the last one, so
+ * callback jitter never pushes a 33 ms rest on a 60 Hz display (two ticks, 33.3 ms) to a third.
+ */
+export const REST_SLACK_MS = 3;
 
 const MAX_FAILS = 3;
 const SCROLL_SETTLE_MS = 150;
@@ -238,6 +247,10 @@ export function createHubScene(
    */
   let scrollPos = host.scrollY;
   let lastScrollY = scrollPos;
+  /** The last pointer, scroll or page event: the scene rests (restFrameMs) once it is REST_AFTER_MS old. */
+  let inputAt = deps.now();
+  /** Whether the frame being drawn is paced at the scene's resting interval (told to windowHz). */
+  let restingNow = false;
   let switchPoll = 0;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
   let press: Press | null = null;
@@ -360,7 +373,7 @@ export function createHubScene(
     const rate = hooks?.windowHz;
     if (!rate) return Number.POSITIVE_INFINITY;
     try {
-      return rate.call(hooks, name, governor.tier);
+      return rate.call(hooks, name, governor.tier, restingNow);
     } catch (error) {
       console.error(error);
       return Number.POSITIVE_INFINITY;
@@ -589,20 +602,48 @@ export function createHubScene(
     deps.globals.__hubSceneStats = result;
   };
 
+  /** Drawn frames since mount, counted here so a frame does not build the governor's stats (they sort its draw history). */
+  let drawnFrames = 0;
+
   const recordStats = (drawMs: number, anyWindow: boolean) => {
+    drawnFrames++;
     cardWritesMs = cardWritesMs + STATS_EMA * (cardMs - cardWritesMs);
     if (anyWindow) drawWith = drawWith < 0 ? drawMs : drawWith + STATS_EMA * (drawMs - drawWith);
     else drawWithout = drawWithout < 0 ? drawMs : drawWithout + STATS_EMA * (drawMs - drawWithout);
-    if (!statsOn || governor.stats().frames % STATS_EVERY !== 0) return;
+    if (!statsOn || drawnFrames % STATS_EVERY !== 0) return;
     publishStats();
+  };
+
+  /**
+   * The interval a frame is paced at: the scene's resting interval once the last input is
+   * REST_AFTER_MS old. (The governor's slow-draw hold is timed as well as counted, so a resting
+   * scene that is too heavy still steps down as soon as it would at the full rate.)
+   */
+  const frameMs = (t: number): number => {
+    const rest = hooks?.restFrameMs;
+    if (!rest || t - inputAt < REST_AFTER_MS) return FRAME_MIN_MS;
+    try {
+      const ms = rest.call(hooks, governor.tier);
+      return Number.isFinite(ms) && ms > FRAME_MIN_MS ? ms : FRAME_MIN_MS;
+    } catch (error) {
+      console.error(error);
+      return FRAME_MIN_MS;
+    }
   };
 
   const onRender = (_ctx: Ctx, sf: Readonly<{ t: number; width: number; height: number; dpr: number }>) => {
     if (dead || !hooks) return;
     const h = hooks;
     const t0 = deps.now();
-    if (lastDrawAt >= 0 && t0 - lastDrawAt < FRAME_MIN_MS) return;
+    const minMs = frameMs(t0);
+    const resting = minMs > FRAME_MIN_MS;
+    if (lastDrawAt >= 0 && t0 - lastDrawAt < (resting ? minMs - REST_SLACK_MS : minMs)) return;
     const interval = lastDrawAt >= 0 ? t0 - lastDrawAt : 0;
+    // Resting frames, and the first frame after a rest, are late by design and land on whole
+    // display ticks, so they tell the governor nothing about dropped frames (0: no interval).
+    // Slow draws still step a resting scene down through the governor's timed hold.
+    const dropInterval = resting || restingNow ? 0 : interval;
+    restingNow = resting;
     lastDrawAt = t0;
     frame.dt = clampDt(interval / 1000);
     frame.t = sf.t;
@@ -625,7 +666,7 @@ export function createHubScene(
     if (!ok) return;
     windowsDrawn(t0);
     fails = 0;
-    governor.sample(drawMs, interval, t0);
+    governor.sample(drawMs, dropInterval, t0);
     recordStats(drawMs, g.stage !== undefined || g.mid !== undefined || g.ground !== undefined);
     firstDrawn(false);
     if (modalSince !== null && !modalHeld && t0 - modalSince >= settleMs()) {
@@ -676,6 +717,7 @@ export function createHubScene(
   const onPointerMove = (e: Event) => {
     const event = e as PointerEvent;
     if (!event.isPrimary) return;
+    inputAt = deps.now();
     place(event);
     pointer.active = pointer.type === "mouse" || pointer.down;
     if (press && press.swipe && !press.dragged) {
@@ -693,6 +735,7 @@ export function createHubScene(
   const onPointerDown = (e: Event) => {
     const event = e as PointerEvent;
     if (!event.isPrimary) return;
+    inputAt = deps.now();
     place(event);
     pointer.active = true;
     pointer.down = true;
@@ -706,6 +749,7 @@ export function createHubScene(
 
   const onRelease = (event: PointerEvent, cancelled: boolean) => {
     if (!event.isPrimary) return;
+    inputAt = deps.now();
     // A cancelled touch (the browser took over to scroll) reports 0,0; keep the last real position.
     if (!cancelled) place(event);
     const started = press;
@@ -762,6 +806,7 @@ export function createHubScene(
 
   const onScroll = () => {
     scrollPos = host.scrollY;
+    inputAt = deps.now();
     if (pointer.active && hooks?.onPointer) {
       const { zone, slug } = locate(pointer.x, pointer.y);
       if (zone !== lastZone || slug !== lastSlug) notify(zone, slug, false, false, pointer.type);
@@ -832,6 +877,7 @@ export function createHubScene(
   /* ---------------------------------------------------------------- events */
 
   const toScene = (event: SceneEvent) => {
+    inputAt = deps.now();
     const onEvent = hooks?.onEvent;
     if (!dead && onEvent) guard(() => onEvent.call(hooks, event));
   };
@@ -884,9 +930,15 @@ export function createHubScene(
   const seedParam = params.get("seed");
   const seedValue = seedParam !== null && seedParam.trim() !== "" ? Number(seedParam) : Number.NaN;
   const seed = Number.isFinite(seedValue) ? Math.trunc(seedValue) >>> 0 : fnv1a(`${key}:${isoWeek(now)}`);
+  const asked = worldParams(params);
+  const world: HubWorld = {
+    clock: () => (asked.hour !== null ? nightAt(asked.hour) : nightClock(new Date())),
+    weather: (table) => pickWeather(table, key, localDay(now), asked.weather),
+    forceEvent: asked.event,
+  };
 
   try {
-    hooks = build({ out: sceneOut, bus, page, surfaces, seed, now, moonPhase: moonPhase(now), paint, shiftStatic });
+    hooks = build({ out: sceneOut, bus, page, surfaces, seed, now, moonPhase: moonPhase(now), paint, shiftStatic, world });
   } catch (error) {
     console.error(error);
     fail();

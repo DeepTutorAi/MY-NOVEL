@@ -1,0 +1,101 @@
+---
+// Characters: the ship's manifest and crew passes, and the investigation unit's roster. Only the
+// protagonist is open at first; each other card opens once the reader has finished the chapter where
+// that person first appears (scripts/hizumi/characters.ts). Plain facts, half-body frames, no
+// line-ups. Portraits are not drawn yet: every frame is a labelled placeholder (plan D13).
+import HizumiBaseLayout from "../../layouts/hizumi/HizumiBaseLayout.astro";
+import { HIZUMI_CHARACTERS, HIZUMI_PROTAGONIST_ID, type HizumiCharacter } from "../../data/hizumi/characters";
+import { CROSSOVER, earlierTitle } from "../../data/hizumi/guide";
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/characters.css";
+
+const ship = HIZUMI_CHARACTERS.filter((person) => person.side === "ship");
+const shore = HIZUMI_CHARACTERS.filter((person) => person.side === "mainland");
+const opensAfter = (person: HizumiCharacter) => (person.id === HIZUMI_PROTAGONIST_ID ? -1 : person.firstChapter);
+---
+
+<HizumiBaseLayout title="ตัวละคร" section="characters" bodyClass="hz-characters-page">
+  <main id="hz-main" class="hz-cast" tabindex="-1">
+    <header class="hz-cast__head">
+      <p class="hz-kicker">PASSENGER MANIFEST · CREW · INVESTIGATION UNIT</p>
+      <h1 class="hz-cast__title"><span class="hz-interfere" data-resolve>ตัวละคร</span></h1>
+      <p class="hz-cast__lead">ชื่อในบัญชีจะเปิดเมื่ออ่านจบบทที่คนนั้นปรากฏตัวครั้งแรก</p>
+    </header>
+
+    {
+      [
+        { id: "ship", title: "บัญชีรายชื่อบนเรือ", kicker: "M.V. SHINONOME", people: ship },
+        { id: "shore", title: "รายชื่อเจ้าหน้าที่", kicker: "แผนกสืบสวนที่ 2 · โตเกียว", people: shore },
+      ].map((group) => (
+        <section class:list={["hz-roster", `hz-roster--${group.id}`]} aria-labelledby={`hz-roster-${group.id}`}>
+          <h2 class="hz-roster__title" id={`hz-roster-${group.id}`}>
+            <span>{group.title}</span>
+            <small>{group.kicker}</small>
+          </h2>
+          <ul class="hz-roster__list">
+            {group.people.map((person) => (
+              <li class="hz-person" data-person={person.id} data-opens-after={opensAfter(person)} data-side={person.side}>
+                <div class="hz-person__frame" aria-hidden="true">
+                  <span>รอภาพ</span>
+                  <small>ครึ่งตัว · 3:4</small>
+                </div>
+                <div class="hz-person__open" hidden={opensAfter(person) >= 0}>
+                  <p class="hz-person__strip">
+                    {person.badge ? (
+                      <>
+                        <span>{person.badge.department}</span>
+                        <span class="hz-person__code">{person.badge.code}</span>
+                      </>
+                    ) : person.manifest ? (
+                      <span>{person.manifest.category}</span>
+                    ) : null}
+                  </p>
+                  <h3 class="hz-person__name">
+                    {person.nameTh}
+                    <span class="hz-person__romaji" lang="en">
+                      {person.romaji}
+                    </span>
+                    {person.nameJa && (
+                      <span class="hz-person__kanji" lang="ja">
+                        {person.nameJa}
+                      </span>
+                    )}
+                  </h3>
+                  <p class="hz-person__role">{person.role}</p>
+                  <dl class="hz-person__facts">
+                    {person.facts.map((fact) => (
+                      <div>
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {CROSSOVER[person.id] && (
+                    <p class="hz-person__from" data-from={CROSSOVER[person.id]} hidden>
+                      คนที่คุณเคยพบใน <a href={withBase(`/${CROSSOVER[person.id]}/`)}>{earlierTitle(CROSSOVER[person.id])}</a>
+                    </p>
+                  )}
+                  <span class="hz-person__new" data-new hidden>
+                    ใหม่
+                  </span>
+                </div>
+                <p class="hz-person__closed" hidden={opensAfter(person) < 0}>
+                  <span class="hz-person__closedline" aria-hidden="true"></span>
+                  เปิดเมื่ออ่านจบบทที่ {person.firstChapter}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </main>
+</HizumiBaseLayout>
+
+<script>
+  import { setupCharacters } from "../../scripts/hizumi/characters";
+  import { resolveTitles } from "../../scripts/hizumi/interfere";
+
+  setupCharacters();
+  resolveTitles();
+</script>

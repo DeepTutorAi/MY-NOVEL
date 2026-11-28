@@ -1,0 +1,134 @@
+---
+// One chapter or extra. The rendered markdown arrives as a stack of <section class="hz-scene">
+// (src/plugins/hizumi-scenes.mjs); scripts/hizumi/reader.ts follows the reader through them.
+import HizumiBaseLayout from "./HizumiBaseLayout.astro";
+import Backdrop from "../../components/hizumi/Backdrop.astro";
+import ReadingGuide from "../../components/hizumi/ReadingGuide.astro";
+import { ACT_LABELS, TRACK_LABELS, dayRange, scenesOf, tracksOf } from "../../data/hizumi/entries";
+import type { HizumiEntryId } from "../../data/hizumi/scenes";
+import { formatReadingTime } from "../../utils/reading-time";
+import { withBase } from "../../utils/base-path";
+import "../../styles/hizumi/reader.css";
+
+interface NavLink {
+  href: string;
+  label: string;
+  kicker: string;
+}
+
+interface Props {
+  entryId: HizumiEntryId;
+  kind: "chapters" | "extras";
+  number: number;
+  kicker: string;
+  title: string;
+  act?: number;
+  readingMinutes: number;
+  prev?: NavLink;
+  next?: NavLink;
+  /** Thai names whose cards open when this entry is finished. */
+  reveals?: string;
+  /** Extras stay behind the beacon until the reader receives its signal (scripts/hizumi/extra.ts). */
+  locked?: boolean;
+}
+
+const { entryId, kind, number, kicker, title, act, readingMinutes, prev, next, reveals, locked = false } = Astro.props;
+const scenes = scenesOf(entryId);
+const first = scenes[0];
+const days = dayRange(scenes);
+const tracks = tracksOf(scenes);
+const actLabel = kind === "chapters" && act !== undefined && act > 0 ? ACT_LABELS[act] : "";
+const label = `${kicker} ${title}`;
+---
+
+<HizumiBaseLayout title={label} section="chapter" bodyClass={locked ? "hz-chapter-page hz-locked" : "hz-chapter-page"}>
+  <Backdrop slot="backdrop" scene={{ track: first?.track ?? "a", chapter: kind === "chapters" ? number : undefined, day: first?.day, time: first?.time, extra: kind === "extras" }} />
+  <slot name="cutscene" />
+  <div class="hz-scenerail" aria-hidden="true" data-hz-scenerail></div>
+  <main id="hz-main" class="hz-reader" tabindex="-1">
+    <header class="hz-chapter-head">
+      <p class="hz-kicker">{[actLabel, kicker].filter(Boolean).join(" · ")}</p>
+      <h1 class="hz-chapter-title"><span class="hz-interfere" data-resolve>{title}</span></h1>
+      <p class="hz-chapter-meta">
+        {days && <span>{days}</span>}
+        <span>{scenes.length} ฉาก</span>
+        <span>อ่านราว {formatReadingTime(readingMinutes)}</span>
+      </p>
+      {
+        tracks.length > 0 && (
+          <ul class="hz-tracks" aria-label="มุมเล่าในบทนี้">
+            {tracks.map((track) => (
+              <li data-track={track}>{TRACK_LABELS[track]}</li>
+            ))}
+          </ul>
+        )
+      }
+    </header>
+
+    <slot name="before" />
+
+    <article
+      class="hz-chapter"
+      data-entry-id={entryId}
+      data-kind={kind}
+      data-number={number}
+      data-label={label}
+      data-reading-minutes={readingMinutes}
+      data-reveals={reveals}
+    >
+      <slot />
+    </article>
+
+    <slot name="after" />
+
+    <div class="hz-end">
+      <svg viewBox="0 0 260 28" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+        <path d="M0 14h70c6 0 8-10 14-10s8 20 14 20 8-20 14-20 8 20 14 20 8-10 14-10h120"></path>
+      </svg>
+      <p>จบ{kicker}</p>
+    </div>
+
+    <nav class="hz-chapter-nav" aria-label="บทก่อนหน้าและถัดไป">
+      {
+        prev ? (
+          <a href={prev.href} data-dir="prev" rel="prev">
+            <small>← {prev.kicker}</small>
+            <span>{prev.label}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      <a href={withBase("/hizumi/chapters/")} data-dir="contents">
+        <small>INDEX</small>
+        <span>สารบัญ</span>
+      </a>
+      {
+        next ? (
+          <a href={next.href} data-dir="next" rel="next">
+            <small>{next.kicker} →</small>
+            <span>{next.label}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+    </nav>
+  </main>
+  <slot name="tail" />
+  <ReadingGuide entryId={entryId} chapter={kind === "extras" ? 13 : number} />
+</HizumiBaseLayout>
+
+<script>
+  import { setupGuide } from "../../scripts/hizumi/guide";
+  import { setupImmersion } from "../../scripts/hizumi/immersion";
+  import { setupReader } from "../../scripts/hizumi/reader";
+  import { resolveTitles } from "../../scripts/hizumi/interfere";
+
+  // The guide and the immersive mode listen before the reader announces the first scene, and the
+  // guide reads the saved place before the reader moves it.
+  setupGuide();
+  setupImmersion();
+  setupReader();
+  resolveTitles();
+</script>

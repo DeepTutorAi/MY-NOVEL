@@ -50,7 +50,12 @@ import HubThemeBridge from "./HubThemeBridge.astro";
         "tsukinomi:characters:toast-shown",
         "tsukinomi:cutscene:played:",
         "kusabi:cutscene:played:",
-        "sea:cutscene:played:"
+        "sea:cutscene:played:",
+        "hzm:reading:",
+        "hzm:secret:",
+        "hzm:extra-bypassed",
+        "hzm:cutscene:played:",
+        "hzm:characters:"
       ];
       if (prefixes.some(p => key.startsWith(p))) {
         return `${key}:${activeProfile}`;

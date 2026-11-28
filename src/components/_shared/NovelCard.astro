@@ -1,14 +1,18 @@
 ---
 import type { NovelMeta } from "../../data/_novels";
+import { CARD_IMAGE_SIZES, cardImage } from "../../data/hub/card-images";
 import { withBase } from "../../utils/base-path";
 
 interface Props {
   novel: NovelMeta;
+  /** Cards in the first row load their art at once; later rows wait until the reader nears them. */
+  eager?: boolean;
 }
 
-const { novel } = Astro.props;
+const { novel, eager = false } = Astro.props;
 const isAvailable = novel.status === "เผยแพร่";
-const heroImage = withBase(novel.heroImage);
+const art = cardImage(novel.slug, novel.heroImage);
+const loading = eager ? "eager" : "lazy";
 const accentStyle = `--novel-accent: ${novel.accent}`;
 const useImage = novel.heroState !== "placeholder";
 // The short link name replaces the card text, so subtitle and status/length
@@ -33,7 +37,7 @@ const descriptionId = `novel-card-${novel.slug}-desc`;
           <span class="novel-card-media" aria-hidden="true" transition:name={`novel-hero-${novel.slug}`}>
             {
               useImage ? (
-                <img src={heroImage} alt="" loading="eager" decoding="async" />
+                <img src={art.src} srcset={art.srcset} sizes={CARD_IMAGE_SIZES} alt="" loading={loading} decoding="async" />
               ) : (
                 <span class="novel-card-placeholder">
                   <span class="station-line" />
@@ -72,7 +76,7 @@ const descriptionId = `novel-card-${novel.slug}-desc`;
         data-astro-reload
       >
         <span class="novel-card-media" aria-hidden="true">
-          {useImage && <img src={heroImage} alt="" loading="eager" decoding="async" />}
+          {useImage && <img src={art.src} srcset={art.srcset} sizes={CARD_IMAGE_SIZES} alt="" loading={loading} decoding="async" />}
         </span>
         <span class="novel-card-body">
           <strong class="novel-card-title">{novel.titleTh}</strong>

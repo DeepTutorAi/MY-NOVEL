@@ -1,0 +1,253 @@
+/* Characters: a manifest for the ship, a roster sheet for the unit ashore. */
+.hz-cast {
+  display: grid;
+  justify-items: center;
+  gap: 2rem;
+  padding: calc(var(--hz-topbar) + 36px) clamp(12px, 3vw, 32px) 96px;
+  min-block-size: 100vh;
+  background: var(--hz-steel-950);
+  outline: none;
+}
+
+.hz-cast > * {
+  inline-size: min(100%, 64rem);
+}
+
+.hz-cast__head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.hz-cast__head .hz-kicker {
+  margin: 0;
+}
+
+.hz-cast__title {
+  margin: 0;
+  font-family: var(--hz-font-sign);
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 600;
+}
+
+.hz-cast__lead {
+  margin: 0;
+  color: var(--hz-ink-dim);
+}
+
+.hz-roster__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-items: baseline;
+  margin: 0 0 0.8rem;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--hz-line-strong);
+  font-family: var(--hz-font-sign);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.hz-roster__title small {
+  font-family: var(--hz-font-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-roster__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hz-person {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.4rem 1fr;
+  gap: 0.9rem;
+  padding: 0.85rem;
+  border: 1px solid var(--hz-line);
+  background: var(--hz-steel-800);
+}
+
+.hz-person__frame {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  aspect-ratio: 3 / 4;
+  border: 1px dashed var(--hz-line-strong);
+  background:
+    repeating-linear-gradient(135deg, rgba(169, 188, 203, 0.06) 0 6px, transparent 6px 12px),
+    var(--hz-steel-900);
+  font-family: var(--hz-font-sign);
+  font-size: 0.8rem;
+  color: var(--hz-ink-dim);
+  text-align: center;
+}
+
+.hz-person__frame small {
+  font-family: var(--hz-font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+
+.hz-person__open {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.hz-person__strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  background: var(--hz-ink);
+  color: var(--hz-steel-900);
+  font-family: var(--hz-font-sign);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.hz-person__code {
+  font-family: var(--hz-font-mono);
+  font-weight: 400;
+}
+
+.hz-person__name {
+  display: grid;
+  margin: 0;
+  font-family: var(--hz-font-sign);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hz-person__romaji {
+  font-family: var(--hz-font-mono);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: var(--hz-ink-dim);
+}
+
+.hz-person__kanji {
+  font-family: var(--hz-font-kanji);
+  font-size: 0.8rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-person__role {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--hz-glass);
+}
+
+.hz-person__facts {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+}
+
+.hz-person__facts div {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr;
+  gap: 0.4rem;
+}
+
+.hz-person__facts dt {
+  color: var(--hz-ink-dim);
+}
+
+.hz-person__facts dd {
+  margin: 0;
+}
+
+/* A person the reader knows from an earlier book of the trilogy (scripts/hizumi/callbacks-core.ts). */
+.hz-person__from {
+  margin: 0.6rem 0 0;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px dashed var(--hz-line-strong);
+  font-size: 0.8rem;
+  color: var(--hz-amber);
+}
+
+.hz-person__from a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+
+.hz-roster--shore .hz-person__from {
+  border-block-start-color: var(--hz-grid-strong);
+  color: #8a5a12;
+}
+
+.hz-person__new {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: 10px;
+  padding: 0 0.45rem;
+  background: var(--hz-violet);
+  color: var(--hz-steel-950);
+  font-family: var(--hz-font-sign);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.hz-person__closed {
+  display: grid;
+  align-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-person__closedline {
+  display: block;
+  inline-size: 70%;
+  block-size: 10px;
+  background: repeating-linear-gradient(90deg, rgba(169, 188, 203, 0.25) 0 18px, transparent 18px 24px);
+}
+
+/* The unit ashore is a printed roster */
+.hz-roster--shore .hz-person {
+  border-color: var(--hz-grid-strong);
+  background: var(--hz-paper);
+  color: var(--hz-paper-ink);
+}
+
+.hz-roster--shore .hz-person__frame {
+  border-color: rgba(35, 50, 74, 0.35);
+  background:
+    repeating-linear-gradient(135deg, rgba(35, 50, 74, 0.07) 0 6px, transparent 6px 12px),
+    #f6f3ec;
+  color: var(--hz-paper-dim);
+}
+
+.hz-roster--shore .hz-person__strip {
+  background: var(--hz-ledger);
+  color: var(--hz-paper);
+}
+
+.hz-roster--shore .hz-person__role {
+  color: var(--hz-ledger);
+}
+
+.hz-roster--shore .hz-person__romaji,
+.hz-roster--shore .hz-person__kanji,
+.hz-roster--shore .hz-person__facts dt,
+.hz-roster--shore .hz-person__closed {
+  color: var(--hz-paper-dim);
+}
+
+.hz-roster--shore .hz-person__closedline {
+  background: repeating-linear-gradient(90deg, rgba(35, 50, 74, 0.25) 0 18px, transparent 18px 24px);
+}

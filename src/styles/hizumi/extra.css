@@ -1,0 +1,266 @@
+/* Extras: the EPIRB beacon. */
+.hz-beacon {
+  display: grid;
+  justify-items: center;
+  gap: 1.6rem;
+  min-block-size: 100vh;
+  padding: calc(var(--hz-topbar) + 40px) clamp(12px, 3vw, 32px) 96px;
+  background:
+    radial-gradient(60% 40% at 50% 30%, rgba(240, 180, 100, 0.08), transparent 70%),
+    var(--hz-steel-950);
+  outline: none;
+}
+
+.hz-beacon > * {
+  inline-size: min(100%, 44rem);
+}
+
+.hz-beacon__head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.hz-beacon__head .hz-kicker {
+  margin: 0;
+}
+
+.hz-beacon__title {
+  margin: 0;
+  font-family: var(--hz-font-sign);
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 600;
+}
+
+.hz-beacon__panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.4rem;
+  align-items: center;
+  padding: 1.4rem;
+  border: 1px solid var(--hz-line);
+  background: var(--hz-steel-800);
+}
+
+.hz-beacon__light {
+  display: grid;
+  place-items: center;
+  inline-size: 74px;
+  block-size: 74px;
+  border: 2px solid var(--hz-line-strong);
+  border-radius: 50%;
+  background: radial-gradient(circle, #1d2634, #0d121b);
+}
+
+.hz-beacon__light span {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: #3a2a16;
+}
+
+[data-state="received"] .hz-beacon__light span {
+  background: var(--hz-amber);
+  box-shadow: 0 0 22px var(--hz-amber);
+  animation: hz-strobe 1.6s steps(1, end) infinite;
+}
+
+@keyframes hz-strobe {
+  0%,
+  12% {
+    opacity: 1;
+  }
+
+  13%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.hz-beacon__readout {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hz-beacon__status {
+  margin: 0;
+  font-family: var(--hz-font-sign);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+[data-state="received"] .hz-beacon__status {
+  color: var(--hz-amber);
+}
+
+.hz-beacon__checks {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-beacon__checks li::before {
+  display: inline-block;
+  inline-size: 9px;
+  block-size: 9px;
+  margin-inline-end: 0.55rem;
+  border: 1px solid var(--hz-ink-dim);
+  content: "";
+}
+
+.hz-beacon__checks li[data-met] {
+  color: var(--hz-ink);
+}
+
+.hz-beacon__checks li[data-met]::before {
+  border-color: var(--hz-amber);
+  background: var(--hz-amber);
+}
+
+.hz-beacon__note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-beacon__list ol {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hz-beacon__extra {
+  display: grid;
+  gap: 0.15rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--hz-line);
+  background:
+    repeating-linear-gradient(0deg, rgba(22, 25, 29, 0.035) 0 1px, transparent 1px 4px),
+    var(--hz-record);
+  color: var(--hz-record-ink);
+  text-decoration: none;
+}
+
+.hz-beacon__extra:hover {
+  outline: 2px solid var(--hz-amber);
+}
+
+.hz-beacon__extra-kicker {
+  font-family: var(--hz-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--hz-record-dim);
+}
+
+.hz-beacon__extra-title {
+  font-family: var(--hz-font-sign);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.hz-beacon__extra-meta {
+  font-size: 0.8rem;
+  color: var(--hz-record-dim);
+}
+
+.hz-beacon__dev {
+  font-size: 0.86rem;
+  color: var(--hz-ink-dim);
+}
+
+.hz-beacon__dev summary {
+  cursor: pointer;
+}
+
+.hz-beacon__devrow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block-start: 0.6rem;
+}
+
+.hz-beacon__devrow input {
+  min-block-size: 44px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--hz-line-strong);
+  background: var(--hz-steel-950);
+}
+
+.hz-beacon__error,
+.hz-beacon__hint {
+  margin: 0.4rem 0 0;
+  color: var(--hz-amber);
+}
+
+/* An extra opened before the signal */
+.hz-beacon__locked {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  margin: 2rem auto;
+  padding: 1.4rem;
+  inline-size: min(100% - 24px, 36rem);
+  border: 1px solid var(--hz-line);
+  background: var(--hz-steel-800);
+  text-align: center;
+}
+
+.hz-beacon__locked p {
+  margin: 0;
+}
+
+body:not(.hz-locked) .hz-beacon__locked {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .hz-beacon__panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .hz-beacon__devrow {
+    grid-template-columns: 1fr auto;
+  }
+
+  .hz-beacon__devrow label {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Opening picture of an extra: a labelled frame at the final size until the art exists (plan D13). */
+.hz-extra-art {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.2rem;
+  aspect-ratio: 16 / 9;
+  margin: 0 0 1.4rem;
+  border: 1px dashed var(--hz-line-strong);
+  background:
+    repeating-linear-gradient(135deg, rgba(169, 188, 203, 0.06) 0 6px, transparent 6px 12px),
+    var(--hz-steel-900);
+  font-family: var(--hz-font-sign);
+  font-size: 0.86rem;
+  color: var(--hz-ink-dim);
+  text-align: center;
+}
+
+.hz-extra-art small {
+  font-family: var(--hz-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+}
+
+.hz-locked .hz-extra-art {
+  display: none;
+}
