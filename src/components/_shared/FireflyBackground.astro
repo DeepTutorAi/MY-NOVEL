@@ -1,7 +1,9 @@
 ---
 // Firefly hub background on the scene kit (spec 2.13, 3.5): lamphu trees and fireflies
 // by a canal at night. The theme CSS loads with the page so the first paint is themed;
-// the scene module loads lazily when this theme is the one showing.
+// the scene module loads lazily when this theme is the one showing. On a desktop screen the
+// canal (voyage-spec.md) takes its place: a GPU scene over a still picture of itself. Readers who
+// prefer the drawn one keep it with v1 in the theme picker (html[data-hub-v1]).
 import "../../styles/_shared/hub-themes/firefly.css";
 ---
 
@@ -41,69 +43,77 @@ import "../../styles/_shared/hub-themes/firefly.css";
     width: 100%;
     height: 100%;
   }
+
+  /* CANAL_QUERY in journey-core.ts. */
+  @media (min-width: 1024px) and (min-height: 600px) and (hover: hover) and (pointer: fine) {
+    /* The canal's still tier: first paint and reduced motion show this picture. The
+       shade stands behind the title, where the moon hangs; the live scene shades its own. */
+    :global(html:not([data-hub-v1~="firefly"])) .hub-sky-firefly {
+      background:
+        radial-gradient(ellipse 620px 130px at calc(50% - 282px) 192px, rgb(5 10 24 / 0.8) 45%, transparent),
+        url("/assets/hub/voyage/firefly/firefly-poster.avif") center / cover no-repeat,
+        linear-gradient(180deg, #050a18 0%, #0a1826 46%, #12283a 54%, #060d16 100%);
+    }
+
+    /* On a short window the live view looks up so the waterline stays in the first scene window,
+       537px down the page; the picture has it at 58.1% of its height. */
+    @media (max-height: 924px) {
+      :global(html:not([data-hub-v1~="firefly"])) .hub-sky-firefly {
+        --still-h: max(924px, 56.25vw);
+        background-position: 0 0, 50% calc(537px - 0.581 * var(--still-h)), 0 0;
+        background-size: auto, auto var(--still-h), auto;
+      }
+    }
+
+    :global(html:not([data-hub-v1~="firefly"])) .hub-sky-firefly canvas[data-sky-static],
+    :global(html:not([data-hub-v1~="firefly"])) .hub-sky-firefly canvas[data-sky-live] {
+      display: none;
+    }
+
+    /* The drawn scene's stilts and strips of water under the cards: the canal has its own. */
+    :global(html:root[data-hub-theme="firefly"]:not([data-hub-v1~="firefly"]) .novel-card-wrapper::before),
+    :global(html:root[data-hub-theme="firefly"]:not([data-hub-v1~="firefly"]) .novel-card-wrapper::after) {
+      content: none;
+    }
+
+    /* The shelf's heading has no panel and scrolls over the lights of a still or frozen picture. */
+    :global(html:root[data-hub-theme="firefly"]:not([data-hub-v1~="firefly"]) #hub-library-title) {
+      position: relative;
+    }
+
+    :global(html:root[data-hub-theme="firefly"]:not([data-hub-v1~="firefly"]) #hub-library-title::before) {
+      position: absolute;
+      inset: -16px -40px;
+      z-index: -1;
+      content: "";
+      background: radial-gradient(closest-side, rgb(5 10 24 / 0.72) 45%, transparent);
+      pointer-events: none;
+    }
+  }
+
+  .hub-sky-firefly :global(canvas[data-voyage]) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1200ms ease;
+  }
+
+  .hub-sky-firefly :global(canvas[data-voyage][data-shown]) {
+    opacity: 1;
+  }
 </style>
 
 <script>
-  // Types only: a type import is erased, so the kit and the scene stay out of the page bundle.
-  import type { BindOptions, HubSceneHandle } from "../../scripts/hub/world/types";
+  import { bindScene } from "../../scripts/hub/voyage/two-versions";
 
-  type SceneModule = typeof import("../../scripts/hub/firefly-scene");
-  type FireflyWindow = Window & {
-    __bindFireflyBg?: (options?: BindOptions) => void;
-    __fireflyBgCleanup?: () => void;
-    __fireflyBgInitialized?: boolean;
-    __fireflyBgPreload?: () => Promise<SceneModule>;
-    __hubSoftArrival?: boolean;
-  };
-
-  const win = window as FireflyWindow;
-  let promise: Promise<SceneModule> | null = null;
-  let live: { root: HTMLElement; handle: HubSceneHandle } | null = null;
-  let pending: HTMLElement | null = null;
-
-  // One cached dynamic import; a failed import is forgotten so the next bind or preload retries.
-  const load = () =>
-    (promise ??= import("../../scripts/hub/firefly-scene").catch((error: unknown) => {
-      promise = null;
-      throw error;
-    }));
-
-  const cleanup = () => {
-    pending = null;
-    live?.handle.destroy();
-    live = null;
-    win.__fireflyBgInitialized = false;
-  };
-
-  const bind = (options?: BindOptions) => {
-    const wrapper = document.getElementById("firefly-bg-container");
-    const root = wrapper?.querySelector<HTMLElement>("[data-hub-sky]");
-    if (!wrapper || !root || getComputedStyle(wrapper).display === "none") {
-      cleanup();
-      return;
-    }
-    if (live?.root === root || pending === root) return;
-    cleanup();
-    pending = root;
-    delete root.dataset.sceneFailed;
-    load()
-      .then(({ mount }) => {
-        if (pending !== root) return;
-        pending = null;
-        const handle = mount(root, options);
-        if (handle) live = { root, handle };
-        else root.dataset.sceneFailed = "";
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        if (pending !== root) return;
-        pending = null;
-        root.dataset.sceneFailed = "";
-      });
-  };
-
-  win.__bindFireflyBg = bind;
-  win.__fireflyBgCleanup = cleanup;
-  win.__fireflyBgPreload = load;
-  bind({ softReturn: win.__hubSoftArrival === true });
+  bindScene({
+    key: "firefly",
+    container: "firefly-bg-container",
+    name: "FireflyBg",
+    drawn: () => import("../../scripts/hub/firefly-scene"),
+    live: () => import("../../scripts/hub/voyage/firefly-voyage"),
+    poster: true,
+  });
 </script>

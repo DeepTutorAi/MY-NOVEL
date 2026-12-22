@@ -825,22 +825,6 @@ body.hub-page {
   white-space: nowrap;
 }
 
-.hub-window-hit:not(:disabled):is(:hover, :focus-visible) .hub-hit-label {
-  bottom: calc(100% + 6px);
-  left: 50%;
-  width: auto;
-  height: auto;
-  padding: 4px 10px;
-  overflow: visible;
-  clip-path: none;
-  translate: -50% 0;
-  border-radius: 6px;
-  background: var(--hit-label-bg);
-  color: var(--hit-label-ink);
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
 /* Library */
 .hub-library-head {
   position: relative;
@@ -1163,6 +1147,8 @@ body.hub-page {
 }
 
 .hub-page .hub-footer-next {
+  /* Above the row's shade, which reaches up behind the button. */
+  z-index: 2;
   margin: 0 0 12px;
   color: var(--hub-muted);
   font-size: 0.95rem;
@@ -1649,15 +1635,72 @@ body.hub-page {
   line-height: 1.4;
 }
 
-.hub-picker-blurb,
-.hub-picker-try {
+.hub-picker-blurb {
   color: var(--hub-muted);
   font-size: 0.85rem;
   line-height: 1.55;
 }
 
-.hub-picker-try {
-  color: var(--hub-faint);
+/* A theme's two scenes, under its text. Only the screens that can show v2
+   (CANAL_QUERY in voyage/journey-core.ts) get the choice. */
+.hub-picker-row {
+  position: relative;
+  display: grid;
+}
+
+.hub-picker-versions {
+  display: none;
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (hover: hover) and (pointer: fine) {
+  .hub-picker-row:has(.hub-picker-versions) .hub-picker-option {
+    padding-bottom: 58px;
+  }
+
+  .hub-picker-versions {
+    position: absolute;
+    bottom: 12px;
+    left: 127px;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--modal-border);
+    border-radius: 999px;
+  }
+
+  .hub-picker-versions label {
+    position: relative;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--hub-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .hub-picker-versions label:hover {
+    color: var(--hub-ink);
+  }
+
+  .hub-picker-versions label:has(input:checked) {
+    background: color-mix(in srgb, var(--hub-accent) 20%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hub-accent);
+    color: var(--hub-ink);
+  }
+
+  .hub-picker-versions label:has(input:focus-visible) {
+    outline: 2px solid var(--hub-accent);
+    outline-offset: 2px;
+  }
+
+  .hub-picker-versions input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
 }
 
 .hub-picker-motion {
@@ -2193,8 +2236,7 @@ body.hub-page {
     height: 28px;
   }
 
-  .hub-picker-blurb,
-  .hub-picker-try {
+  .hub-picker-blurb {
     display: none;
   }
 

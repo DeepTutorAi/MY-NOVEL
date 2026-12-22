@@ -1,6 +1,8 @@
 ---
 // Mothlight hub background on the scene kit (spec 2.13, 3.4): a violet night garden of luna
 // moths. The theme CSS is imported here so the first paint is themed; the scene loads lazily.
+// On a desktop screen a walk through the garden (voyage-spec.md) takes its place: a GPU scene over a
+// still picture of its gate. Readers who prefer the drawn one keep it with v1 in the theme picker.
 import "../../styles/_shared/hub-themes/mothlight.css";
 ---
 
@@ -51,6 +53,41 @@ import "../../styles/_shared/hub-themes/mothlight.css";
     }
   }
 
+  /* CANAL_QUERY in journey-core.ts. */
+  @media (min-width: 1024px) and (min-height: 600px) and (hover: hover) and (pointer: fine) {
+    :global(html:not([data-hub-v1~="mothlight"])) .hub-sky-mothlight canvas[data-sky-static],
+    :global(html:not([data-hub-v1~="mothlight"])) .hub-sky-mothlight canvas[data-sky-live] {
+      display: none;
+    }
+
+    /* The gate as it looks from the top of the page, until the scene has drawn it itself. */
+    :global(html:not([data-hub-v1~="mothlight"])) .hub-sky-mothlight {
+      background: #05040f url("/assets/hub/voyage/mothlight/garden-poster.avif") center / cover no-repeat;
+    }
+
+    /* The drawn garden ends at a lantern's warm pool; the walk ends in open grass under the moon. */
+    :global(html:root[data-hub-theme="mothlight"]:not([data-hub-v1~="mothlight"])) {
+      --footer-pool: 6 7 18;
+    }
+  }
+
+  .hub-sky-mothlight :global(canvas[data-voyage]) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1200ms ease;
+  }
+
+  .hub-sky-mothlight :global(canvas[data-voyage][data-shown]) {
+    opacity: 1;
+  }
+
+  :global(html[data-hub-motion="still"]) .hub-sky-mothlight :global(canvas[data-voyage]) {
+    transition: none;
+  }
+
   @keyframes ml-sway {
     0%,
     25% {
@@ -65,66 +102,14 @@ import "../../styles/_shared/hub-themes/mothlight.css";
 </style>
 
 <script>
-  // Types only: a type import is erased, so the kit and the scene stay out of the page bundle.
-  import type { BindOptions, HubSceneHandle } from "../../scripts/hub/world/types";
+  import { bindScene } from "../../scripts/hub/voyage/two-versions";
 
-  type SceneModule = typeof import("../../scripts/hub/mothlight-scene");
-  type MothlightWindow = Window & {
-    __bindMothlightBg?: (options?: BindOptions) => void;
-    __mothlightBgCleanup?: () => void;
-    __mothlightBgInitialized?: boolean;
-    __mothlightBgPreload?: () => Promise<SceneModule>;
-    __hubSoftArrival?: boolean;
-  };
-
-  const win = window as MothlightWindow;
-  let promise: Promise<SceneModule> | null = null;
-  let live: { root: HTMLElement; handle: HubSceneHandle } | null = null;
-  let pending: HTMLElement | null = null;
-
-  // One cached import; a failed import is forgotten so the next bind or preload retries.
-  const load = () =>
-    (promise ??= import("../../scripts/hub/mothlight-scene").catch((error: unknown) => {
-      promise = null;
-      throw error;
-    }));
-
-  const cleanup = () => {
-    pending = null;
-    live?.handle.destroy();
-    live = null;
-    win.__mothlightBgInitialized = false;
-  };
-
-  const bind = (options?: BindOptions) => {
-    const wrapper = document.getElementById("mothlight-bg-container");
-    const root = wrapper?.querySelector<HTMLElement>("[data-hub-sky]");
-    if (!wrapper || !root || getComputedStyle(wrapper).display === "none") {
-      cleanup();
-      return;
-    }
-    if (live?.root === root || pending === root) return;
-    cleanup();
-    pending = root;
-    delete root.dataset.sceneFailed;
-    load()
-      .then(({ mount }) => {
-        if (pending !== root) return;
-        pending = null;
-        const handle = mount(root, options);
-        if (handle) live = { root, handle };
-        else root.dataset.sceneFailed = "";
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        if (pending !== root) return;
-        pending = null;
-        root.dataset.sceneFailed = "";
-      });
-  };
-
-  win.__bindMothlightBg = bind;
-  win.__mothlightBgCleanup = cleanup;
-  win.__mothlightBgPreload = load;
-  bind({ softReturn: win.__hubSoftArrival === true });
+  bindScene({
+    key: "mothlight",
+    container: "mothlight-bg-container",
+    name: "MothlightBg",
+    drawn: () => import("../../scripts/hub/mothlight-scene"),
+    live: () => import("../../scripts/hub/voyage/mothlight-voyage"),
+    poster: false,
+  });
 </script>

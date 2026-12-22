@@ -326,6 +326,7 @@ export const ROTATION_EPOCHS = [
 ];
 export const HUB_FALLBACK = "pages-stars";
 export const OVERRIDE_KEY = "piichan-novels:theme-override";   // device-global, unchanged
+export const V1_KEY = "piichan-novels:hub-v1";                 // device-global, themes kept on their first scene
 export const MOTION_KEY = "piichan-novels:hub-motion";         // device-global, "still" or absent
 export function lowerFirst(bind) {}                            // "DynamicCityBg" -> "dynamicCityBg"
 export function themeByKey(key) {}                             // row or null
@@ -347,9 +348,9 @@ export interface HubThemeCopy {
   key: HubThemeKey;
   placeTh: string;            // display name: picker, picker button, kicker, auto option
   blurbTh: string;            // picker one-liner
-  tryTh: string;              // picker "ลองดู" line
-  stageHitTh: string;         // stage hit button label
-  midHitTh: string;           // mid hit button label
+  hasV2?: boolean;            // second scene for wide screens, chosen in the picker (voyage-spec.md)
+  stageHitTh: string;         // name of the stage button, screen readers only
+  midHitTh: string;           // name of the mid button, screen readers only
 }
 export const HUB_THEME_COPY: readonly HubThemeCopy[];   // same order and keys as HUB_THEMES (contract test)
 ```
@@ -615,7 +616,7 @@ import "../../styles/_shared/hub-themes/<key>.css";
 
 ### 2.14 Lifecycle
 
-1. **Every page, head.** `ProfileStorageInterceptor.astro` renders its existing inline script, then `<HubThemeBridge />`: `theme-core` (raw), `window.__hubTheme = { resolve(url), set(key | null), active(), motion(), setMotion(still) }`, and, guarded once by `window.__hubThemeBridge`, an `astro:before-swap` listener: if `event.newDocument.body` has class `hub-page`, resolve with `event.to` (for `?theme=`), write `data-hub-theme` and `data-hub-motion` on `event.newDocument.documentElement` and set the incoming `meta[name=theme-color]`. Storage reads go through the interceptor installed just before.
+1. **Every page, head.** `ProfileStorageInterceptor.astro` renders its existing inline script, then `<HubThemeBridge />`: `theme-core` (raw), `window.__hubTheme = { set(key | null), setMotion(still) }`, and, guarded once by `window.__hubThemeBridge`, an `astro:before-swap` listener: if `event.newDocument.body` has class `hub-page`, resolve with `event.to` (for `?theme=`), write `data-hub-theme` and `data-hub-motion` on `event.newDocument.documentElement` and set the incoming `meta[name=theme-color]`. Storage reads go through the interceptor installed just before.
 2. **Hub, full load, head.** `HubLayout.astro` calls `window.__hubThemeBoot?.()` right after its `<meta name="theme-color">`: it resolves the theme and sets the same attributes on the live document. `hub.css` shows the matching container (`:root[data-hub-theme="<key>"] #<key>-bg-container { display:block }`, every other container `display:none`, and `:root:not([data-hub-theme]) #pages-stars-bg-container { display:block }` for no-JS). First paint is fully themed.
 3. **Component modules evaluate.** The visible one self-binds and lazy-loads its scene.
 4. **`astro:page-load`** (chrome, through `onPage("hub-chrome", { bodyClass: "hub-page" }, setup)`): re-query everything; build the page model and bus; for every registry row call `__<bind>Cleanup()` except the active one, then `__bind<Bind>()`; attach attention, press, pick, guide, picker, kicker, footer next step; read reading state from the DOM. Teardown on the next page change disposes all of it.
@@ -714,6 +715,7 @@ Sea gets none of this while closed, because `seaUnits` is empty and its candidat
 |---|---|---|
 | `piichan-novels:theme-override` | device-global (unchanged) | picker choice; removed by "อัตโนมัติ"; unknown values removed as today |
 | `piichan-novels:hub-motion` | device-global (new) | `still` when the pause switch is on |
+| `piichan-novels:hub-v1` | device-global (new) | theme keys kept on their first scene, space separated; absent = v2 where there is one |
 | sessionStorage `piichan-novels:hub-intro:<key>` | session | intro played |
 | sessionStorage `piichan-novels:hub-pick` | session | pick cycle index |
 

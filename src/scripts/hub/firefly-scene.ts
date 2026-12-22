@@ -48,6 +48,7 @@ import {
   DRIVER_HOLD_PERIODS,
   flashIntensity,
   rhythmTap,
+  RHYTHM_TEXT,
   seedFirefly,
   smoothstep as smooth,
   stepField,
@@ -87,7 +88,6 @@ const SWELL_GAP_S = 2;
 const PERCH_RELEASE_S = 1.2;
 const SCROLL_TAKEOFF = 300;
 /** Polite announcement when the reader's taps lock the rhythm (spec 3.5 M4); once per page visit. */
-const RHYTHM_TEXT = "หิ่งห้อยกะพริบตามคุณแล้ว";
 let rhythmAnnounced = false;
 /** Where the jetty starts along the stage box (0..1). */
 const JETTY_AT = 0.66;

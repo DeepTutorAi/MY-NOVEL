@@ -1,6 +1,8 @@
 ---
-// Skyglass hub background on the scene kit (spec 2.13, 3.2). The theme CSS is imported
-// here so the first paint is themed; the scene module loads lazily on bind.
+// Skyglass hub background: the glass tower at dusk, drawn on the scene kit (spec 2.13, 3.2). On a desktop
+// screen the glass city (voyage-spec.md) takes its place: a GPU scene in which a lift comes down through a
+// whole day. Readers who prefer the drawn one keep it with v1 in the theme picker (html[data-hub-v1]). The
+// theme CSS is imported here so the first paint is themed; the scene module loads when this theme shows.
 import "../../styles/_shared/hub-themes/skyglass.css";
 ---
 
@@ -23,68 +25,64 @@ import "../../styles/_shared/hub-themes/skyglass.css";
     width: 100%;
     height: 100%;
   }
+
+  /* CANAL_QUERY in journey-core.ts. */
+  @media (min-width: 1024px) and (min-height: 600px) and (hover: hover) and (pointer: fine) {
+    /* Until the first live frame: the top of the ride, still. The picture is made for the author's window
+       and keeps its horizon at the same height over the first panel in every other. */
+    :global(html:not([data-hub-v1~="skyglass"])) .hub-sky-skyglass {
+      background:
+        url("/assets/hub/voyage/skyglass/skyglass-poster.avif") center top / max(1920px, 100vw) auto no-repeat,
+        linear-gradient(180deg, #0a1730 0%, #143650 34%, #17324a 60%, #0d1c30 100%);
+    }
+
+    :global(html:not([data-hub-v1~="skyglass"])) .hub-sky-skyglass canvas[data-sky-static],
+    :global(html:not([data-hub-v1~="skyglass"])) .hub-sky-skyglass canvas[data-sky-live] {
+      display: none;
+    }
+
+    /* The drawn tower's own shades and floor slabs: the live scene puts cloud shadow behind the words, and
+       its horizon needs no line across the window. */
+    :global(html:root[data-hub-theme="skyglass"]:not([data-hub-v1~="skyglass"]) .hub-hero::before),
+    :global(html:root[data-hub-theme="skyglass"]:not([data-hub-v1~="skyglass"]) .hub-library-head::before),
+    :global(html:root[data-hub-theme="skyglass"]:not([data-hub-v1~="skyglass"]) .novel-card-wrapper::before) {
+      content: none;
+    }
+  }
+
+  .hub-sky-skyglass :global(canvas[data-voyage]) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+
+  .hub-sky-skyglass :global(canvas[data-voyage][data-shown]) {
+    opacity: 1;
+  }
+
+  :global(html[data-hub-motion="still"]) .hub-sky-skyglass :global(canvas[data-voyage]) {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hub-sky-skyglass :global(canvas[data-voyage]) {
+      transition: none;
+    }
+  }
 </style>
 
 <script>
-  import type { BindOptions, HubSceneHandle } from "../../scripts/hub/world/types";
+  import { bindScene } from "../../scripts/hub/voyage/two-versions";
 
-  type SceneModule = typeof import("../../scripts/hub/skyglass-scene");
-  type SkyglassWindow = Window & {
-    __bindSkyglassBg?: (options?: BindOptions) => void;
-    __skyglassBgCleanup?: () => void;
-    __skyglassBgInitialized?: boolean;
-    __skyglassBgPreload?: () => Promise<SceneModule>;
-    __hubSoftArrival?: boolean;
-  };
-
-  const win = window as SkyglassWindow;
-  let promise: Promise<SceneModule> | null = null;
-  let live: { root: HTMLElement; handle: HubSceneHandle } | null = null;
-  let pending: HTMLElement | null = null;
-
-  // One cached import; a failed one is forgotten so the next bind or preload retries.
-  const load = () =>
-    (promise ??= import("../../scripts/hub/skyglass-scene").catch((error: unknown) => {
-      promise = null;
-      throw error;
-    }));
-
-  const cleanup = () => {
-    pending = null;
-    live?.handle.destroy();
-    live = null;
-    win.__skyglassBgInitialized = false;
-  };
-
-  const bind = (options?: BindOptions) => {
-    const wrapper = document.getElementById("skyglass-bg-container");
-    const root = wrapper?.querySelector<HTMLElement>("[data-hub-sky]");
-    if (!wrapper || !root || getComputedStyle(wrapper).display === "none") {
-      cleanup();
-      return;
-    }
-    if (live?.root === root || pending === root) return;
-    cleanup();
-    pending = root;
-    delete root.dataset.sceneFailed;
-    load()
-      .then(({ mount }) => {
-        if (pending !== root) return;
-        pending = null;
-        const handle = mount(root, options);
-        if (handle) live = { root, handle };
-        else root.dataset.sceneFailed = "";
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        if (pending !== root) return;
-        pending = null;
-        root.dataset.sceneFailed = "";
-      });
-  };
-
-  win.__bindSkyglassBg = bind;
-  win.__skyglassBgCleanup = cleanup;
-  win.__skyglassBgPreload = load;
-  bind({ softReturn: win.__hubSoftArrival === true });
+  bindScene({
+    key: "skyglass",
+    container: "skyglass-bg-container",
+    name: "SkyglassBg",
+    drawn: () => import("../../scripts/hub/skyglass-scene"),
+    live: () => import("../../scripts/hub/voyage/skyglass-voyage"),
+    poster: false,
+  });
 </script>

@@ -1,7 +1,9 @@
 ---
 // Constellation hub background on the scene kit (spec 2.13, 3.3): a star plane the compositor
 // moves, the live canvas, and the lazily loaded scene. The theme CSS is imported here so it is
-// bundled into the hub page.
+// bundled into the hub page. On a desktop screen the silk of light (voyage-spec.md, section 8) takes
+// its place, a GPU scene on a canvas that scrolls with the page. Readers who prefer the drawn one keep
+// it with v1 in the theme picker.
 import "../../styles/_shared/hub-themes/constellation.css";
 ---
 
@@ -9,6 +11,7 @@ import "../../styles/_shared/hub-themes/constellation.css";
   <canvas data-sky-static></canvas>
   <canvas data-sky-live></canvas>
 </div>
+<div class="hub-sky-track" data-hub-track aria-hidden="true"></div>
 
 <style>
   .hub-sky-constellation {
@@ -30,68 +33,70 @@ import "../../styles/_shared/hub-themes/constellation.css";
   .hub-sky-constellation canvas[data-sky-static] {
     height: 200%;
   }
+
+  /* The live scene's own ground: it lies at the top of the page and scrolls away with it. The scene
+     keeps its canvas inside the length of the page. */
+  .hub-sky-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: none;
+    width: 100%;
+    height: 0;
+    pointer-events: none;
+  }
+
+  /* CANAL_QUERY in journey-core.ts. */
+  @media (min-width: 1024px) and (min-height: 600px) and (hover: hover) and (pointer: fine) {
+    :global(html:not([data-hub-v1~="constellation"])) .hub-sky-track {
+      display: block;
+    }
+
+    :global(html:not([data-hub-v1~="constellation"])) .hub-sky-constellation canvas {
+      display: none;
+    }
+
+    /* Until the first live frame: the night the silk falls through. */
+    :global(html:not([data-hub-v1~="constellation"])) .hub-sky-constellation {
+      background: linear-gradient(180deg, #0c0f1b 0%, #0d1322 60%, #15131f 100%);
+    }
+  }
+
+  .hub-sky-track :global(canvas[data-voyage]) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    opacity: 0;
+    transition: opacity 900ms ease;
+    will-change: transform;
+  }
+
+  .hub-sky-track :global(canvas[data-voyage][data-shown]) {
+    opacity: 1;
+  }
+
+  :global(html[data-hub-motion="still"]) .hub-sky-track :global(canvas[data-voyage]) {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hub-sky-track :global(canvas[data-voyage]) {
+      transition: none;
+    }
+  }
 </style>
 
 <script>
-  import type { BindOptions, HubSceneHandle } from "../../scripts/hub/world/types";
+  import { bindScene } from "../../scripts/hub/voyage/two-versions";
 
-  type SceneModule = typeof import("../../scripts/hub/lightfall-scene");
-  type ConstellationWindow = Window & {
-    __bindDynamicCityBg?: (options?: BindOptions) => void;
-    __dynamicCityBgCleanup?: () => void;
-    __dynamicCityBgInitialized?: boolean;
-    __dynamicCityBgPreload?: () => Promise<SceneModule>;
-    __hubSoftArrival?: boolean;
-  };
-
-  const win = window as ConstellationWindow;
-  let promise: Promise<SceneModule> | null = null;
-  let live: { root: HTMLElement; handle: HubSceneHandle } | null = null;
-  let pending: HTMLElement | null = null;
-
-  // One cached import; a failed import is forgotten so the next bind or preload retries.
-  const load = () =>
-    (promise ??= import("../../scripts/hub/lightfall-scene").catch((error: unknown) => {
-      promise = null;
-      throw error;
-    }));
-
-  const cleanup = () => {
-    pending = null;
-    live?.handle.destroy();
-    live = null;
-    win.__dynamicCityBgInitialized = false;
-  };
-
-  const bind = (options?: BindOptions) => {
-    const wrapper = document.getElementById("constellation-bg-container");
-    const root = wrapper?.querySelector<HTMLElement>("[data-hub-sky]");
-    if (!wrapper || !root || getComputedStyle(wrapper).display === "none") {
-      cleanup();
-      return;
-    }
-    if (live?.root === root || pending === root) return;
-    cleanup();
-    pending = root;
-    delete root.dataset.sceneFailed;
-    load()
-      .then(({ mount }) => {
-        if (pending !== root) return;
-        pending = null;
-        const handle = mount(root, options);
-        if (handle) live = { root, handle };
-        else root.dataset.sceneFailed = "";
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        if (pending !== root) return;
-        pending = null;
-        root.dataset.sceneFailed = "";
-      });
-  };
-
-  win.__bindDynamicCityBg = bind;
-  win.__dynamicCityBgCleanup = cleanup;
-  win.__dynamicCityBgPreload = load;
-  bind({ softReturn: win.__hubSoftArrival === true });
+  bindScene({
+    key: "constellation",
+    container: "constellation-bg-container",
+    name: "DynamicCityBg",
+    drawn: () => import("../../scripts/hub/lightfall-scene"),
+    live: () => import("../../scripts/hub/voyage/constellation-voyage"),
+    poster: false,
+  });
 </script>

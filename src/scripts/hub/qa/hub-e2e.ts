@@ -24,6 +24,10 @@ import type { Browser, KeyInput, Page } from "puppeteer";
 import { HUB_THEMES, MOTION_KEY, OVERRIDE_KEY, lowerFirst, weeklyTheme } from "../theme-core.mjs";
 import type { HubThemeKey, Rect } from "../world/types";
 import { FIXTURE_SIZES, hubUrl, launch, openCell, parseArgs, parseSize, parseSizes, parseThemes, seedReading, settle, themeStorage, themesInBuild, type Cell, type HubTarget, type Size } from "./browser";
+import { canalFlow, hallFlow, versionFlow } from "./canal-e2e";
+import { silkFlow } from "./constellation-e2e";
+import { gardenFlow } from "./mothlight-e2e";
+import { skyglassFlow } from "./skyglass-e2e";
 
 const REPORT = ".qa/hub-e2e-report.json";
 const SHOTS_ROOT = ".qa/hub-shots/e2e";
@@ -44,6 +48,15 @@ const UNIT: Record<HubThemeKey, string> = {
   constellation: "U4 constellation",
   mothlight: "U5 mothlight",
   firefly: "U6 firefly",
+};
+
+/** What each theme's live scene must do (voyage-spec.md). */
+const LIVE_FLOW: Record<HubThemeKey, { name: string; run: (browser: Browser, target: HubTarget, rec: Recorder) => Promise<void> }> = {
+  "pages-stars": { name: "the live library", run: hallFlow },
+  skyglass: { name: "the live tower", run: skyglassFlow },
+  constellation: { name: "the live silk", run: silkFlow },
+  mothlight: { name: "the live garden", run: gardenFlow },
+  firefly: { name: "the canal", run: canalFlow },
 };
 
 const USAGE = `usage: tsx src/scripts/hub/qa/hub-e2e.ts <baseUrl> [options]
@@ -291,6 +304,9 @@ async function emptyCanvases(page: Page, container: string): Promise<{ total: nu
       const r = c.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && getComputedStyle(c).display !== "none" && c.width > 0 && c.height > 0;
     });
+    // The canal's still tier is a picture behind the canvases, not a drawing.
+    const sky = host?.querySelector("[data-hub-sky]");
+    if (visible.length === 0 && sky && getComputedStyle(sky).backgroundImage.includes("url(")) return { total: 1, empty: [] };
     const probe = document.createElement("canvas");
     probe.width = 64;
     probe.height = 64;
@@ -298,6 +314,11 @@ async function emptyCanvases(page: Page, container: string): Promise<{ total: nu
     const empty: string[] = [];
     for (const [i, c] of visible.entries()) {
       if (!g) break;
+      // A WebGL canvas cannot be read back after its frame; it marks itself once it shows one.
+      if (c.dataset.voyage !== undefined) {
+        if (c.dataset.shown === undefined) empty.push(`canal#${i}`);
+        continue;
+      }
       g.clearRect(0, 0, 64, 64);
       g.drawImage(c, 0, 0, 64, 64);
       const data = g.getImageData(0, 0, 64, 64).data;
@@ -407,7 +428,7 @@ async function pixelProbe(page: Page): Promise<{ part: string; ratio: number; de
       continue;
     }
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const shot = await page.screenshot({ clip: { x: info.x, y: info.y, width: info.w, height: info.h }, encoding: "base64" });
+    const shot = await page.screenshot({ clip: { x: info.x, y: info.y, width: info.w, height: info.h }, encoding: "base64", captureBeyondViewport: false });
     const measured = await page.evaluate(
       async (b64: string, color: string) => {
         const lum = (r: number, g: number, b: number) => {
@@ -1054,7 +1075,7 @@ async function wipeFlow(browser: Browser, target: HubTarget, rec: Recorder, them
     if (order[0] === start) {
       // Every theme under test is the one the page opened on: switch away to another
       // enabled theme first, so the switch back is a real one.
-      const away = await page.evaluate((from: string | null) => [...document.querySelectorAll<HTMLInputElement>('input[name="hub-theme"]:not(:disabled)')].map((r) => r.value).find((v) => v !== from) ?? null, start);
+      const away = await page.evaluate((from: string | null) => [...document.querySelectorAll<HTMLInputElement>('input[name="hub-theme"]:not(:disabled)')].map((r) => r.value).find((v) => v !== from && v !== "auto") ?? null, start);
       if (rec.expect("another enabled theme to switch away from the start theme", away !== null, `start ${start}`) && away) {
         await sleep(1100);
         await pickTheme(page, away);
@@ -1943,6 +1964,10 @@ async function main(): Promise<number> {
     }
 
     if (flows) {
+      for (const theme of target.legacy ? [] : ran) {
+        await runFlow(`${theme}: ${LIVE_FLOW[theme].name}`, (rec) => LIVE_FLOW[theme].run(browser, target, rec));
+        await runFlow(`${theme}: v1 or v2`, (rec) => versionFlow(browser, target, rec, theme));
+      }
       const kit = await findKitThemes(browser, target, ran);
       console.log(`kit themes: [${kit.join(", ")}]`);
       await runFlow("soft navigation hub → Lodge → hub → Tsukinomi → hub", async (rec) => {
@@ -2036,7 +2061,7 @@ async function focusRingFlow(browser: Browser, target: HubTarget, rec: Recorder)
     const r = ring!;
     const pad = r.offset + r.width + 12;
     const clip = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y + r.h / 2 - 20), width: pad + 24, height: 40 };
-    const shot = await page.screenshot({ clip, encoding: "base64" });
+    const shot = await page.screenshot({ clip, encoding: "base64", captureBeyondViewport: false });
     const measured = await page.evaluate(
       async (b64: string, ringInfo: { offset: number; width: number }, padPx: number) => {
         const lum = (d: Uint8ClampedArray, i: number) => {

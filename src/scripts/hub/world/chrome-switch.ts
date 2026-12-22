@@ -1,7 +1,7 @@
 // The picker's theme switch (spec 2.14 step 5, 2.16, 8.3 item 1), loaded with the picker:
 // the stored override, scene preload and the view-transition swap.
 
-import { OVERRIDE_KEY, lowerFirst, themeByKey, weeklyTheme } from "../theme-core.mjs";
+import { OVERRIDE_KEY, V1_KEY, lowerFirst, themeByKey, weeklyTheme } from "../theme-core.mjs";
 import { emit } from "./bus";
 import { callGlobal, isStill, readLocal, writeLocal } from "./chrome-dom";
 import { activeThemeKey, beginSwitch, bridge, cleanupScenes, clearSwitch, isCurrentSwitch, isNavigating } from "./chrome-theme";
@@ -12,15 +12,32 @@ let sessionChoice: HubThemeKey | null = null;
 
 const PRELOAD_CAP_MS = 300;
 
-/** Starts loading a theme's scene chunk without mounting it. */
-export async function preloadTheme(key: HubThemeKey): Promise<unknown> {
+/** Starts loading the scene chunk of a theme (its v1 or v2) without mounting it. */
+export async function preloadTheme(key: HubThemeKey, v1 = keepsV1(key)): Promise<unknown> {
   const row = themeByKey(key);
   if (!row) return undefined;
   try {
-    return await callGlobal(`__${lowerFirst(row.bind)}Preload`);
+    return await callGlobal(`__${lowerFirst(row.bind)}Preload`, v1);
   } catch {
     return undefined;
   }
+}
+
+const v1Keys = () => (document.documentElement.dataset.hubV1 ?? "").split(" ").filter(Boolean);
+
+/** True while the reader keeps this theme on its first scene. */
+export const keepsV1 = (key: HubThemeKey) => v1Keys().includes(key);
+
+/**
+ * Stores which scene a theme shows and puts it on the root, where the scenes and the head bridge read it.
+ * The root may also name themes whose v2 failed on this page (two-versions.ts); those are not the reader's
+ * choice, so the stored list is kept on its own.
+ */
+export function persistV1(key: HubThemeKey, v1: boolean): void {
+  if (v1 === keepsV1(key)) return;
+  const change = (list: string) => [...list.split(" ").filter((other) => other && other !== key), ...(v1 ? [key] : [])].join(" ");
+  writeLocal(V1_KEY, change(readLocal(V1_KEY) ?? "") || null);
+  document.documentElement.dataset.hubV1 = change(document.documentElement.dataset.hubV1 ?? "");
 }
 
 function applyRootTheme(key: HubThemeKey): void {
@@ -79,27 +96,29 @@ function setWipeOrigin(page: PageModel | null): void {
  * Switches the live theme from the picker. With view transitions available and motion
  * allowed, the snapshot swap waits for the preloaded chunk (at most 300 ms); otherwise
  * the swap is instant. `afterSwap` runs once the new theme is bound (or at once when
- * `to` is already active).
+ * `to` is already active and keeps its scene). `v1` picks between a theme's two scenes.
  */
 export function switchTheme(
   to: HubThemeKey,
   preload: Promise<unknown> | null,
   page: PageModel | null,
   afterSwap: () => void,
+  v1 = keepsV1(to),
 ): void {
   const from = activeThemeKey();
-  if (to === from) {
+  if (to === from && v1 === keepsV1(to)) {
     afterSwap();
     return;
   }
   const token = beginSwitch();
   const swap = () => {
     cleanupScenes(to);
+    persistV1(to, v1);
     applyRootTheme(to);
     const row = themeByKey(to);
     if (row) callGlobal(`__bind${row.bind}`, { softReturn: false } satisfies BindOptions);
     afterSwap();
-    emit("hub:theme", { key: to, previous: from, source: "picker" });
+    if (to !== from) emit("hub:theme", { key: to, previous: from, source: "picker" });
   };
 
   const html = document.documentElement;
@@ -123,7 +142,7 @@ export function switchTheme(
   } catch (error) {
     console.error(error);
   }
-  const ready = preload ?? preloadTheme(to);
+  const ready = preload ?? preloadTheme(to, v1);
   const transition = document.startViewTransition(async () => {
     await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, PRELOAD_CAP_MS))]);
     // Teardown or a newer switch invalidated this one: never touch the next page.

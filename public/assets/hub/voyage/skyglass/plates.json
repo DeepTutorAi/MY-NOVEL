@@ -1,0 +1,93 @@
+{
+ "plain": {
+  "shares": "plain.avif",
+  "own": null,
+  "w": 1,
+  "h": 0.20557,
+  "below": 0
+ },
+ "tall-a": {
+  "shares": "tall-a.avif",
+  "own": null,
+  "w": 1,
+  "h": 0.705,
+  "below": 0
+ },
+ "tall-b": {
+  "shares": "tall-b.avif",
+  "own": null,
+  "w": 1,
+  "h": 1.00465,
+  "below": 0
+ },
+ "roll-a": {
+  "shares": "roll-a.avif",
+  "own": null,
+  "w": 1,
+  "h": 0.16797,
+  "below": 0
+ },
+ "roll-b": {
+  "shares": "roll-b.avif",
+  "own": null,
+  "w": 1,
+  "h": 0.16797,
+  "below": 0
+ },
+ "veil": {
+  "shares": "veil.avif",
+  "own": null,
+  "w": 1,
+  "h": 0.10482,
+  "below": 0
+ },
+ "glasshouse": {
+  "shares": "glasshouse.avif",
+  "own": "glasshouse-own.avif",
+  "w": 76,
+  "h": 30,
+  "below": 0.04
+ },
+ "tree-a": {
+  "shares": "tree-a.avif",
+  "own": "tree-a-own.avif",
+  "w": 11,
+  "h": 11,
+  "below": 0.0273
+ },
+ "tree-b": {
+  "shares": "tree-b.avif",
+  "own": "tree-b-own.avif",
+  "w": 11,
+  "h": 11,
+  "below": 0.0273
+ },
+ "hizumi": {
+  "shares": "hizumi.avif",
+  "own": "hizumi-own.avif",
+  "w": 100,
+  "h": 172,
+  "below": 0
+ },
+ "ruin": {
+  "shares": "ruin.avif",
+  "own": "ruin-own.avif",
+  "w": 100,
+  "h": 172,
+  "below": 0
+ },
+ "bridge": {
+  "shares": "bridge.avif",
+  "own": "bridge-own.avif",
+  "w": 236,
+  "h": 24,
+  "below": 0.1875
+ },
+ "capsule": {
+  "shares": "capsule.avif",
+  "own": "capsule-own.avif",
+  "w": 24,
+  "h": 5.4,
+  "below": 0.4259
+ }
+}

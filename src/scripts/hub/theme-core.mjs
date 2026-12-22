@@ -27,6 +27,8 @@ export const ROTATION_EPOCHS = [
 export const HUB_FALLBACK = "pages-stars";
 export const OVERRIDE_KEY = "piichan-novels:theme-override";
 export const MOTION_KEY = "piichan-novels:hub-motion";
+// Keys of the themes the reader keeps on their first scene (v1), space separated; the rest show v2 where there is one.
+export const V1_KEY = "piichan-novels:hub-v1";
 
 /**
  * @param {string} bind

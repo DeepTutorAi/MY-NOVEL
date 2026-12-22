@@ -229,7 +229,7 @@ describe("hub theme copy", () => {
 
   it("fills every field with Thai text and starts hit labels with กด", () => {
     for (const row of HUB_THEME_COPY) {
-      for (const field of ["placeTh", "blurbTh", "tryTh", "stageHitTh", "midHitTh"] as const) {
+      for (const field of ["placeTh", "blurbTh", "stageHitTh", "midHitTh"] as const) {
         assert.match(row[field], /^[฀-๿]/, `${row.key}.${field}`);
       }
       assert.ok(row.stageHitTh.startsWith("กด"), row.key);

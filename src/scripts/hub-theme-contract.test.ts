@@ -67,6 +67,10 @@ function seaTitleNeedles(): string[] {
   return [...new Set([title, title.replace(/^The\s+/, ""), ...windows])];
 }
 
+/** Themes with two scenes leave loading and the window globals to one shared module. */
+const TWO_VERSIONS = "src/scripts/hub/voyage/two-versions.ts";
+const usesTwoVersions = (source: string) => /import \{ bindScene \} from "[^"]*voyage\/two-versions"/.test(source);
+
 describe("hub theme contract: registry (phase A)", () => {
   it("lists the five themes once each, in picker order, with their containers", () => {
     assert.deepEqual(
@@ -110,10 +114,16 @@ describe("hub theme contract: registry (phase A)", () => {
       assert.ok(existsSync(abs(path)), `${path} exists`);
       const source = read(path);
       const lf = lowerFirst(row.bind);
+      if (usesTwoVersions(source)) {
+        assert.ok(source.includes(`key: "${row.key}"`) && source.includes(`name: "${row.bind}"`) && source.includes(`container: "${row.container}"`), `${path} binds its own row`);
+        continue;
+      }
       for (const name of [`__bind${row.bind}`, `__${lf}Cleanup`, `__${lf}Initialized`]) {
         assert.ok(source.includes(name), `${path} defines ${name}`);
       }
     }
+    const shared = read(TWO_VERSIONS);
+    for (const name of ["`__bind${scene.name}`", "`__${small}Cleanup`", "`__${small}Initialized`", "`__${small}Preload`"]) assert.ok(shared.includes(`win[${name}]`), `${TWO_VERSIONS} defines ${name}`);
   });
 });
 
@@ -203,8 +213,9 @@ describe("hub theme contract: lazy loading (phase B)", { skip: phaseB }, () => {
       const source = scriptBlocks(read(componentPath(row.key)));
       assert.doesNotMatch(source, staticImport, `${row.key}: static scene or kit import`);
       assert.match(source, /import\(/, `${row.key}: dynamic import`);
-      assert.match(source, /\.catch\(/, `${row.key}: the dynamic import is guarded by .catch(`);
+      assert.match(usesTwoVersions(source) ? read(TWO_VERSIONS) : source, /\.catch\(/, `${row.key}: the dynamic import is guarded by .catch(`);
     }
+    assert.doesNotMatch(read(TWO_VERSIONS), staticImport, "the shared module");
     assert.doesNotMatch(scriptBlocks(read("src/pages/index.astro")), staticImport, "index.astro scripts");
   });
 
@@ -212,6 +223,10 @@ describe("hub theme contract: lazy loading (phase B)", { skip: phaseB }, () => {
     for (const row of HUB_THEMES) {
       const source = read(componentPath(row.key));
       assert.ok(source.includes(`styles/_shared/hub-themes/${row.key}.css`), `${row.key}: theme CSS import`);
+      if (usesTwoVersions(source)) {
+        assert.match(source, /drawn: \(\) => import\([^)]+\),\s+live: \(\) => import\(/, `${row.key}: both scenes load on demand`);
+        continue;
+      }
       const lf = lowerFirst(row.bind);
       assert.ok(source.includes(`__${lf}Preload`), `${row.key}: __${lf}Preload`);
       assert.doesNotMatch(source, new RegExp(`__${lf}Preload\\s*=\\s*\\(\\)\\s*=>\\s*\\{\\s*\\}`), `${row.key}: Preload is still a no-op`);

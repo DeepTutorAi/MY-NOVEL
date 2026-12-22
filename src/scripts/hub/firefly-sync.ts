@@ -33,6 +33,8 @@ export const RHYTHM_CV_MAX = 0.15;
 /** Steady beats after which the driver spreads to the whole canopy, and for how long. */
 export const CHORUS_BEATS = 8;
 export const CHORUS_S = 20;
+/** Said once per visit, when the fireflies have taken the reader's beat. */
+export const RHYTHM_TEXT = "หิ่งห้อยกะพริบตามคุณแล้ว";
 /** A local driver keeps running this many periods after the last steady tap. */
 export const DRIVER_HOLD_PERIODS = 4;
 

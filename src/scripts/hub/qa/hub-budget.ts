@@ -3,7 +3,8 @@
 // and from the hub page's module scripts, and reports scene chunks, the shared world chunk
 // (counted once), the chrome entry, the inline bridge, each theme CSS file and the hub page
 // CSS before and after. Chunks a scene loads with import() are reported as its lazy chunks
-// (not gated). KB = 1024 bytes of gzip output (level 9).
+// (not gated). The live scene (v2) of a theme is gated by what no other live scene loads, its
+// worker included (voyage-spec.md, section 3). KB = 1024 bytes of gzip output (level 9).
 //
 // Usage: tsx src/scripts/hub/qa/hub-budget.ts [distDir=.qa/dist-hub] [--themes a,b] [--before dist]
 //        [--report path] [--dry-run]
@@ -25,7 +26,8 @@ const KB = 1024;
 // sharedKb 13 (spec 2.15 says 9): build lead decision B2. The shared world chunk is lazy and loads with the scene;
 // it also carries output-core and calendar-core, which chrome's lazy modules share, and the scene-runtime the kit wraps.
 // Raised to 15 on 2026-11-25 for world-core (night clock, daily weather, event director), which all five scenes share.
-const LIMITS = { sceneKb: 30, sharedKb: 15, chromeKb: 10, bridgeKb: 1.4, themeCssKb: 5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
+// chromeKb 10.25 (was 10) since 2026-12-22: the canal shares the page model and the bus, which splits them into chunks of their own.
+const LIMITS = { sceneKb: 30, liveKb: 45, sharedKb: 15, chromeKb: 10.25, bridgeKb: 1.4, themeCssKb: 5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
 /** Scene module per theme. */
 const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
   "pages-stars": ["library-scene"],
@@ -33,6 +35,14 @@ const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
   constellation: ["lightfall-scene"],
   mothlight: ["mothlight-scene"],
   firefly: ["firefly-scene"],
+};
+/** Chunks of each theme's live scene: the module itself, then what it starts as a worker. */
+const LIVE_MODULES: Record<HubThemeKey, readonly [string, ...string[]]> = {
+  "pages-stars": ["library-voyage"],
+  skyglass: ["skyglass-voyage"],
+  constellation: ["constellation-voyage", "silk-worker"],
+  mothlight: ["mothlight-voyage"],
+  firefly: ["firefly-voyage"],
 };
 const REPORT = ".qa/hub-budget-report.json";
 const USAGE = `usage: tsx src/scripts/hub/qa/hub-budget.ts [distDir=.qa/dist-hub] [--themes a,b] [--before dist] [--report path] [--dry-run]`;
@@ -151,6 +161,22 @@ async function main(): Promise<number> {
     return { key: scene.key, entry: scene.entry, themeOnly, gzipKb: kb(gzip), lazy, lazyGzipKb: kb(chunks.sum(lazy)) };
   });
 
+  const live = HUB_THEMES.map((row) => {
+    const [entry, ...workers] = LIVE_MODULES[row.key].map((name) => files.find((f) => f.startsWith(`${name}.`) || f.startsWith(`${name}-`)));
+    return { key: row.key, closure: entry ? chunks.closure(entry) : new Set<string>(), workers };
+  });
+  const liveRows = live.filter(({ key }) => selected(key)).map(({ key, closure, workers }) => {
+    if (closure.size === 0 || workers.includes(undefined)) {
+      failures.push(`${key}: no live scene chunk (${LIVE_MODULES[key].join(", ")}) in the build`);
+      return { key, own: [] as string[], gzipKb: null as number | null };
+    }
+    const elsewhere = new Set(live.filter((other) => other.key !== key).flatMap((other) => [...other.closure]));
+    const own = [...[...closure].filter((f) => !elsewhere.has(f) && !shared.has(f) && !chromeClosure.has(f)), ...(workers as string[])];
+    const gzipKb = kb(chunks.sum(own));
+    if (gzipKb > LIMITS.liveKb) failures.push(`${key} live scene ${gzipKb} KB > ${LIMITS.liveKb} KB`);
+    return { key, own, gzipKb };
+  });
+
   const sharedKb = kb(chunks.sum(shared));
   if (sharedKb > LIMITS.sharedKb) globalFailure(`shared world chunk ${sharedKb} KB > ${LIMITS.sharedKb} KB`);
   const chromeKb = kb(chunks.sum(chromeClosure));
@@ -183,6 +209,7 @@ async function main(): Promise<number> {
     before,
     limitsKb: LIMITS,
     scenes: sceneRows,
+    live: liveRows,
     shared: { files: [...shared], gzipKb: sharedKb },
     chrome: { entries: chromeEntries, files: [...chromeClosure], gzipKb: chromeKb },
     pageEntries: pageEntries.map((f) => ({ file: f, closureGzipKb: kb(chunks.sum(chunks.closure(f))) })),
@@ -194,6 +221,7 @@ async function main(): Promise<number> {
   };
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
 
+  for (const row of liveRows) console.log(`live   ${row.key.padEnd(14)} ${row.gzipKb === null ? "not built" : `${row.gzipKb} KB in ${row.own.length} chunks`}`);
   for (const row of sceneRows) {
     const lazy = row.lazy.length ? `, lazy ${row.lazyGzipKb} KB in ${row.lazy.length} chunks` : "";
     console.log(`scene  ${row.key.padEnd(14)} ${row.gzipKb === null ? "not built" : `${row.gzipKb} KB`} ${row.entry ? `(${basename(row.entry)} + ${row.themeOnly.length} theme-only${lazy})` : ""}`);

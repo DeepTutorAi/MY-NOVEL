@@ -30,15 +30,28 @@ import { HUB_THEME_COPY } from "../../../data/hub/themes";
         </label>
         {
           HUB_THEME_COPY.map((row) => (
-            <label class="hub-picker-option">
-              <input type="radio" name="hub-theme" value={row.key} />
-              <span class="hub-theme-swatch" data-swatch={row.key} aria-hidden="true" />
-              <span class="hub-picker-text">
-                <span class="hub-picker-name">{row.placeTh}</span>
-                <span class="hub-picker-blurb">{row.blurbTh}</span>
-                <span class="hub-picker-try">{row.tryTh}</span>
-              </span>
-            </label>
+            <div class="hub-picker-row">
+              <label class="hub-picker-option">
+                <input type="radio" name="hub-theme" value={row.key} />
+                <span class="hub-theme-swatch" data-swatch={row.key} aria-hidden="true" />
+                <span class="hub-picker-text">
+                  <span class="hub-picker-name">{row.placeTh}</span>
+                  <span class="hub-picker-blurb">{row.blurbTh}</span>
+                </span>
+              </label>
+              {row.hasV2 && (
+                <div class="hub-picker-versions" role="radiogroup" aria-label={`แบบของฉาก${row.placeTh}`}>
+                  <label>
+                    <input type="radio" name={`hub-version-${row.key}`} value="v1" data-hub-version={row.key} />
+                    <span>v1 เดิม</span>
+                  </label>
+                  <label>
+                    <input type="radio" name={`hub-version-${row.key}`} value="v2" data-hub-version={row.key} />
+                    <span>v2 ใหม่</span>
+                  </label>
+                </div>
+              )}
+            </div>
           ))
         }
       </fieldset>
@@ -55,7 +68,7 @@ import { HUB_THEME_COPY } from "../../../data/hub/themes";
           <span>หยุดภาพเคลื่อนไหวของฉาก</span>
         </button>
         <p class="hub-picker-help" id="hub-motion-help">
-          <span data-motion-help="user">ฉากจะหยุดนิ่ง แต่ยังแตะเล่นได้เหมือนเดิม</span>
+          <span data-motion-help="user">ฉากจะหยุดนิ่ง</span>
           <span data-motion-help="os">เครื่องของคุณตั้งให้ลดการเคลื่อนไหวไว้แล้ว</span>
         </p>
       </div>
