@@ -419,6 +419,14 @@ export function rehypeSeaScenes() {
 // stylesheets target `> p.has-dropcap::first-letter` instead of `:first-of-type`.
 const DROPCAP_MIN_CHARS = 64;
 
+// `::first-letter` parts a Thai consonant from the vowels written beside it: the "เ"
+// of "เครื่อง" is enlarged alone, the "า" of "ถ้า" is left to open the line. In the two
+// stories that style caps, such an opening gets an element around the consonant, its
+// marks and the vowels on either side instead.
+const SIDE_VOWEL_ONSET =
+  /^\s*["'“‘(]*(?:[เแโใไ][ก-ฮ][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*[ะาำ]?|[ก-ฮ][\u0E47-\u0E4E]*[ะาำ])/;
+const DROPCAP_STORIES = /[\\/]content[\\/](?:lodge|tsukinomi)[\\/]/;
+
 function rehypeOpeningDropcap() {
   /** @param {any} node @returns {number} */
   const textLength = (node) => {
@@ -435,8 +443,36 @@ function rehypeOpeningDropcap() {
     return 0;
   };
 
-  /** @param {any} tree */
-  const transform = (tree) => {
+  /** Wraps a side-vowel opening in place. @param {any} node @returns {boolean} */
+  const wrapOnset = (node) => {
+    const index = (node.children ?? []).findIndex((/** @type {any} */ child) => textLength(child) > 0);
+    const child = node.children?.[index];
+    if (!child) {
+      return false;
+    }
+    if (child.type !== "text") {
+      return wrapOnset(child);
+    }
+    const onset = SIDE_VOWEL_ONSET.exec(child.value)?.[0];
+    if (!onset) {
+      return false;
+    }
+    node.children.splice(
+      index,
+      1,
+      {
+        type: "element",
+        tagName: "span",
+        properties: { className: ["dropcap-onset"] },
+        children: [{ type: "text", value: onset.trimStart() }],
+      },
+      { type: "text", value: child.value.slice(onset.length) },
+    );
+    return true;
+  };
+
+  /** @param {any} tree @param {any} file */
+  const transform = (tree, file) => {
     if (!Array.isArray(tree.children)) {
       return;
     }
@@ -447,6 +483,9 @@ function rehypeOpeningDropcap() {
       }
       if (textLength(node) < DROPCAP_MIN_CHARS) {
         continue;
+      }
+      if (DROPCAP_STORIES.test(file?.path ?? "") && wrapOnset(node)) {
+        break;
       }
 
       const properties = node.properties || (node.properties = {});

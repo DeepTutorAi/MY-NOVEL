@@ -128,7 +128,8 @@ article.chapter[data-act="4"] {
   opacity: 0.6;
 }
 
-article.chapter > p.has-dropcap::first-letter {
+article.chapter > p.has-dropcap::first-letter,
+article.chapter > p .dropcap-onset {
   float: left;
   margin: 0.05em 0.15em -0.15em 0;
   color: var(--graphite-1);
@@ -136,6 +137,11 @@ article.chapter > p.has-dropcap::first-letter {
   font-size: 5em;
   line-height: 0.9;
   text-shadow: 0 0 0.08em rgb(0 0 0 / 0.7), 0.02em 0.03em 0.05em rgb(217 212 202 / 0.18);
+}
+
+/* The opening scene hands focus to the title so reading starts there; the title is not a control. */
+article.chapter .chapter-header h1[tabindex="-1"]:focus {
+  outline: none;
 }
 
 .dropcap {
@@ -597,7 +603,8 @@ article.chapter figure.chapter-figure .resume-highlight::before {
     max-inline-size: 100% !important;
   }
 
-  article.chapter > p.has-dropcap::first-letter {
+  article.chapter > p.has-dropcap::first-letter,
+  article.chapter > p .dropcap-onset {
     float: none;
     margin: 0;
     font: inherit;

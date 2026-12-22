@@ -449,7 +449,7 @@ const waitBoard = (page: Page) => page.waitForFunction(() => document.querySelec
 
 async function checkBoard(browser: Browser): Promise<void> {
   await check("Karlsen's board: a suspicion pin persists, and works for the session when storage refuses it", async () => {
-    await withPage(browser, {}, async (page) => {
+    await withPage(browser, { seed: progressSeed(finishedThrough(4)) }, async (page) => {
       await page.goto(url("lodge/characters/"), { waitUntil: "load" });
       await waitBoard(page);
       await page.click(`${boardCard("Diana Webb")} [data-suspect]`);
@@ -461,8 +461,8 @@ async function checkBoard(browser: Browser): Promise<void> {
     await withPage(browser, { storageThrows: true }, async (page) => {
       await page.goto(url("lodge/characters/"), { waitUntil: "load" });
       await waitBoard(page);
-      await page.click(`${boardCard("Ben Ross")} [data-suspect]`);
-      const pressed = await page.$eval(`${boardCard("Ben Ross")} [data-suspect]`, (el) => el.getAttribute("aria-pressed"));
+      await page.click(`${boardCard("Elena Vasquez")} [data-suspect]`);
+      const pressed = await page.$eval(`${boardCard("Elena Vasquez")} [data-suspect]`, (el) => el.getAttribute("aria-pressed"));
       assert(pressed === "true", "the pin did not toggle without storage");
     });
   });
@@ -506,6 +506,36 @@ async function checkBoard(browser: Browser): Promise<void> {
       });
     }
     assert(wide.length === 0, wide.join(", "));
+  });
+
+  await check("the board opens people by finished chapter, and one unlock never opens the rest", async () => {
+    const shown = async (seed: Record<string, string>) => {
+      let names: (string | undefined)[] = [];
+      await withPage(browser, { seed }, async (page) => {
+        // Twice: what the first visit stores must not open more on the second.
+        for (let visit = 0; visit < 2; visit += 1) {
+          await page.goto(url("lodge/characters/"), { waitUntil: "load" });
+          await waitBoard(page);
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+        names = await page.$$eval("[data-board-card]", (cards) =>
+          cards.filter((card) => card.getClientRects().length > 0).map((card) => (card as HTMLElement).dataset.name),
+        );
+      });
+      return names.sort().join(", ");
+    };
+    const first = ["Elena Vasquez"];
+    const guests = [...first, "Marcus Hale", "Sarah Kovac", "Jake Whitmore", "Ben Ross", "Tom Janssen"];
+    const expected: [string, Record<string, string>, string[]][] = [
+      ["new reader", {}, first],
+      ["opened chapter 1", { "hvitveldt:reading:last": JSON.stringify({ chapterNumber: "1", maxChapterNumber: 17 }) }, first],
+      ["finished 1", progressSeed(finishedThrough(1)), guests],
+      ["finished 4", progressSeed(finishedThrough(4)), [...guests, "Lillian Hale", "Diana Webb", "Vincent Leroux"]],
+    ];
+    for (const [label, seed, names] of expected) {
+      const got = await shown(seed);
+      assert(got === [...names].sort().join(", "), `${label}: ${got}`);
+    }
   });
 
   await check("the Subject 8 card still unlocks after chapter 17 at 80 percent", async () => {

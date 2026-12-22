@@ -11,6 +11,7 @@ export type CharacterProfile = {
   role: string;
   personality: string;
   story: string;
+  /** The chapter that has told everything on the card; only the narrator goes without. */
   revealAfterChapter?: number;
 };
 
@@ -30,6 +31,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Marcus Hale",
         image: "/assets/lodge/images/characters/Marcus Hale.webp",
+        revealAfterChapter: 1,
         role: "เจ้าบ้านของฮวิตเวลต์ ลอดจ์",
         personality: "สุภาพ คุมจังหวะเก่ง เย็นนิ่งเกินกว่าจะอ่านออก และทำให้ทุกกฎฟังดูเหมือนเรื่องปกติ",
         story:
@@ -38,6 +40,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Diana Webb",
         image: "/assets/lodge/images/characters/Diana Webb.webp",
+        revealAfterChapter: 4,
         role: "อดีตแพทย์สนามจากออสเตรเลีย",
         personality: "แข็ง ตรง ใช้เหตุผลก่อนอารมณ์ และรับบทคนตัดสินใจเมื่อสถานการณ์เริ่มเสียรูป",
         story:
@@ -46,6 +49,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Vincent Leroux",
         image: "/assets/lodge/images/characters/Vincent Leroux.webp",
+        revealAfterChapter: 4,
         role: "นักเขียนชาวฝรั่งเศสที่มีข้อมูลมากกว่าที่ควร",
         personality: "ฉลาด คลุมเครือ พูดไม่หมด และดูเหมือนกำลังประเมินทุกคนอยู่ตลอดเวลา",
         story:
@@ -60,6 +64,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Lillian Hale",
         image: "/assets/lodge/images/characters/Lillian Hale.webp",
+        revealAfterChapter: 3,
         role: "นักภาษาศาสตร์ที่ผูกอยู่กับอดีตของฮวิตเวลต์",
         personality: "ละเอียด มุ่งมั่น และเหมือนคนที่เข้าใกล้คำตอบช้าเกินไป",
         story:
@@ -68,6 +73,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Sophie Walters",
         image: "/assets/lodge/images/characters/Sophie Hale.webp",
+        revealAfterChapter: 8,
         role: "สถาปนิกชาวอังกฤษในเอกสารเก่าของลอดจ์",
         personality: "นุ่ม เงียบ และดูเหมือนถูกเล่าผ่านสิ่งที่คนอื่นยังปล่อยไม่ได้",
         story:
@@ -86,6 +92,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Detective Karlsen",
         image: "/assets/lodge/images/characters/Detective Karlsen.webp",
+        revealAfterChapter: 17,
         role: "เจ้าหน้าที่สืบสวนจากนอร์เวย์",
         personality: "สุขุม เป็นทางการ และเลือกเชื่อเฉพาะสิ่งที่ถือเป็นหลักฐานได้ก่อน",
         story:
@@ -100,6 +107,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Sarah Kovac",
         image: "/assets/lodge/images/characters/Sarah Kovac.webp",
+        revealAfterChapter: 1,
         role: "นักจิตบำบัดชาวแคนาดา-โครเอเชีย",
         personality: "นิ่ง อ่อนโยนแบบมีขอบเขต อ่านคนเก่ง และเก็บความกลัวไว้หลังท่าทีใจเย็น",
         story:
@@ -108,6 +116,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Jake Whitmore",
         image: "/assets/lodge/images/characters/Jake Whitmore.webp",
+        revealAfterChapter: 1,
         role: "ช่างภาพชาวอังกฤษ",
         personality: "พูดเก่ง เสียดสีเก่ง ใช้อารมณ์ขันบังความกลัว และพยายามทำให้ทุกอย่างดูเบากว่าที่เป็น",
         story:
@@ -116,6 +125,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Ben Ross",
         image: "/assets/lodge/images/characters/Ben Ross.webp",
+        revealAfterChapter: 1,
         role: "คอนเทนต์ครีเอเตอร์สายท่องเที่ยว",
         personality: "เสียงดัง กระตือรือร้น กลัวง่ายกว่าที่อยากยอมรับ และเริ่มเงียบลงเมื่อสถานการณ์จริงเกินคอนเทนต์",
         story:
@@ -124,6 +134,7 @@ export const characterGroups: CharacterGroup[] = [
       {
         name: "Tom Janssen",
         image: "/assets/lodge/images/characters/Tom Janssen.webp",
+        revealAfterChapter: 1,
         role: "พ่อม่ายชาวอเมริกันจาก Minnesota",
         personality: "สุภาพ อ่อนล้า มีศรัทธา และแบกความสูญเสียไว้เงียบ ๆ",
         story:

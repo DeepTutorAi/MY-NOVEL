@@ -1,6 +1,7 @@
 <style is:global>
   @media (min-width: 761px) {
-    article.tsukinomi-section:not([data-section-palette="snow-pact"]) > p.has-dropcap::first-letter {
+    article.tsukinomi-section:not([data-section-palette="snow-pact"]) > p.has-dropcap::first-letter,
+    article.tsukinomi-section:not([data-section-palette="snow-pact"]) > p .dropcap-onset {
       float: left;
       margin: 0.12em 0.32em 0.02em 0;
       color: var(--accent-warm);
@@ -11,7 +12,9 @@
     }
 
     .palette-twilight article.tsukinomi-section > p.has-dropcap::first-letter,
-    .palette-winter-light article.tsukinomi-section > p.has-dropcap::first-letter {
+    .palette-winter-light article.tsukinomi-section > p.has-dropcap::first-letter,
+    .palette-twilight article.tsukinomi-section > p .dropcap-onset,
+    .palette-winter-light article.tsukinomi-section > p .dropcap-onset {
       color: var(--accent-cold);
     }
   }

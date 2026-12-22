@@ -995,15 +995,19 @@ body.hub-page {
   color: var(--card-accent-ink);
 }
 
-/* Card titles are Thai, so every theme sets them in the Thai face. */
+/* Card titles are Thai, so every theme sets them in the Thai face. The block
+   padding, cancelled by the margins, keeps upper and lower vowels inside the
+   clipped box; one unwrapped line leaves no second line to show through it. */
 .novel-card-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
+  --title-bleed: 0.3em;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  height: 2.35rem;
-  margin-top: 8px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  height: calc(2.35rem + 2 * var(--title-bleed));
+  margin-block: calc(8px - var(--title-bleed)) calc(-1 * var(--title-bleed));
+  padding-block: var(--title-bleed);
   color: var(--hub-ink);
   font-family: var(--font-thai);
   font-size: 2.2rem;
@@ -2002,7 +2006,7 @@ body.hub-page {
   .novel-card-title {
     font-size: 1.95rem;
     height: auto;
-    -webkit-line-clamp: none;
+    white-space: normal;
   }
 
   .novel-card-subtitle {

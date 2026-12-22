@@ -274,10 +274,11 @@ export class WalkmanAudio {
         continue;
       }
 
+      // Streamed: decoding a whole track costs about 23 MB of memory a minute.
       const howl = new Howl({
         src: getAudioSources(cue.srcBase),
         loop: true,
-        html5: false,
+        html5: true,
         preload: false,
         volume: 0,
         onloaderror: (_, error) => this.handleLoadError(error),
@@ -297,7 +298,7 @@ export class WalkmanAudio {
     const howl = new Howl({
       src: getAudioSources(cue.srcBase),
       loop: true,
-      html5: false,
+      html5: true,
       preload: false,
       volume: 0,
       onloaderror: (_, error) => this.handleLoadError(error),

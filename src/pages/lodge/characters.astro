@@ -14,12 +14,16 @@ import { withBase } from "../../utils/base-path";
     <header class="characters-hero">
       <p>Case file · Karlsen</p>
       <h1>คนที่เข้ามาในฮวิตเวลต์</h1>
-      <span>รู้จักก่อนอ่าน โดยไม่เฉลยคำตอบสุดท้ายของเรื่อง</span>
+      <span>หน้านี้จะเพิ่มเองตามบทที่อ่านจบ และไม่เฉลยล่วงหน้า</span>
     </header>
 
     {
       characterGroups.map((group) => (
-        <section class="character-group" aria-labelledby={`group-${group.title}`}>
+        <section
+          class="character-group"
+          aria-labelledby={`group-${group.title}`}
+          hidden={group.characters.every((character) => character.revealAfterChapter)}
+        >
           <div class="character-group-head">
             <p>{group.eyebrow}</p>
             <h2 id={`group-${group.title}`}>{group.title}</h2>
@@ -97,24 +101,11 @@ import { withBase } from "../../utils/base-path";
 
     const spoilerUnlockKey = "hvitveldt:characters:subject8-visible";
     const puzzleUnlockKey = "hvitveldt:puzzle-unlocked";
-    const lastReadingKey = "hvitveldt:reading:last";
     const bypassKey = "hvitveldt:extra-bypassed";
 
-    const parseStored = (key: string) => {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    };
-
-    const getMaxChapterRead = () => {
-      const last = parseStored(lastReadingKey);
-      const lastChapter = Number(last?.maxChapterNumber ?? last?.chapterNumber ?? 0);
-      const progress = readChapterProgress(storageEntries(localStorage), activeProfileId(localStorage));
-      return Math.max(Number.isFinite(lastChapter) ? lastChapter : 0, furthestAtLeast(progress, UNLOCK));
-    };
+    // Finished chapters only: opening a chapter must not show who turns up in it.
+    const getMaxChapterRead = () =>
+      furthestAtLeast(readChapterProgress(storageEntries(localStorage), activeProfileId(localStorage)), UNLOCK);
 
     const puzzleUnlocked = () => {
       const value = localStorage.getItem(puzzleUnlockKey);
@@ -143,7 +134,9 @@ import { withBase } from "../../utils/base-path";
 
         if (shouldReveal) {
           card.hidden = false;
-          if (earnedReveal) {
+          card.closest<HTMLElement>(".character-group")?.removeAttribute("hidden");
+          // This key opens every card, so only the last one to be earned may set it.
+          if (earnedReveal && card.dataset.name === "Subject 8") {
             localStorage.setItem(spoilerUnlockKey, "true");
           }
         }

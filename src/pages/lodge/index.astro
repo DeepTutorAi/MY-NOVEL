@@ -29,6 +29,7 @@ const chapterUnits = (await getCollection("chapters"))
         <p class="home-subtitle">บันทึกเจ็ดวัน — ของผู้รอดชีวิตคนเดียว</p>
         <p class="finale-note" data-finale-note hidden>รอบถัดไป · กุมภาพันธ์ 2026</p>
         <p class="home-meta">18 บท · ประมาณ 14 ชั่วโมงในการอ่าน · เปิดอ่าน, ปิดได้ทุกเมื่อ</p>
+        <a class="home-begin" href={withBase("/lodge/chapters/01-arrival/")} data-home-begin>เริ่มอ่าน บทที่ ๑</a>
         <div class="home-resume" data-resume-card hidden>
           <span data-resume-label>อ่านค้างไว้</span>
           <strong data-resume-title></strong>
@@ -69,6 +70,12 @@ const chapterUnits = (await getCollection("chapters"))
       const resumeExcerpt = document.querySelector("[data-resume-excerpt]");
       const resumeLink = document.querySelector("[data-resume-link]");
       const resumeClear = document.querySelector("[data-resume-clear]");
+      const begin = document.querySelector("[data-home-begin]");
+      // One way in at a time: the resume card replaces the start button.
+      const showResume = (shown) => {
+        resumeCard.hidden = !shown;
+        if (begin instanceof HTMLElement) begin.hidden = shown;
+      };
       const resumeStorageKey = "hvitveldt:reading:last";
       const COMPLETED_PROGRESS = 0.995;
 
@@ -136,12 +143,12 @@ const chapterUnits = (await getCollection("chapters"))
               resumeLink.href = `${resumeChapterBase}${saved.chapterId}/?resume=1`;
               resumeLink.textContent = "อ่านต่อ";
             }
-            resumeCard.hidden = false;
+            showResume(true);
           } else {
-            resumeCard.hidden = true;
+            showResume(false);
           }
         } catch {
-          resumeCard.hidden = true;
+          showResume(false);
         }
 
         if (resumeClear instanceof HTMLButtonElement) {
@@ -154,7 +161,7 @@ const chapterUnits = (await getCollection("chapters"))
               }
               localStorage.removeItem(resumeStorageKey);
             } finally {
-              resumeCard.hidden = true;
+              showResume(false);
             }
           };
         }
