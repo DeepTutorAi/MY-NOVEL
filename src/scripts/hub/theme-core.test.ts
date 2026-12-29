@@ -29,13 +29,14 @@ const ICT_MS = 7 * 60 * 60 * 1000;
 const FROZEN_EPOCHS = [
   { from: "2026-01-05T07:00:00+07:00", order: ["constellation", "mothlight", "firefly", "pages-stars"] },
   { from: "2026-11-23T07:00:00+07:00", order: ["pages-stars", "skyglass", "constellation", "mothlight", "firefly"] },
+  { from: "2027-01-04T07:00:00+07:00", order: ["fusuma", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"] },
 ];
 
 describe("hub theme registry", () => {
-  it("lists the six themes in picker order with unique keys, binds and containers", () => {
+  it("lists the seven themes in picker order with unique keys, binds and containers", () => {
     assert.deepEqual(
       HUB_THEMES.map((row) => row.key),
-      ["xmas", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
+      ["xmas", "fusuma", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
     );
     for (const field of ["key", "bind", "container"] as const) {
       assert.equal(new Set(HUB_THEMES.map((row) => row[field])).size, HUB_THEMES.length, field);
@@ -54,6 +55,7 @@ describe("hub theme registry", () => {
     assert.equal(pairs["pages-stars"], "PagesStarsBg");
     assert.equal(pairs["skyglass"], "SkyglassBg");
     assert.equal(pairs["xmas"], "XmasBg");
+    assert.equal(pairs["fusuma"], "FusumaBg");
   });
 
   it("exposes the storage keys and fallback", () => {
@@ -117,6 +119,9 @@ describe("weeklyTheme", () => {
     assert.equal(weeklyTheme(at("2026-11-23T06:59:59+07:00")), "mothlight");
     assert.equal(weeklyTheme(at("2026-11-23T07:00:00+07:00")), "pages-stars");
     assert.equal(weeklyTheme(at("2026-11-30T07:00:00+07:00")), "skyglass");
+    assert.equal(weeklyTheme(at("2027-01-04T06:59:59+07:00")), "pages-stars");
+    assert.equal(weeklyTheme(at("2027-01-04T07:00:00+07:00")), "fusuma");
+    assert.equal(weeklyTheme(at("2027-01-11T07:00:00+07:00")), "pages-stars");
   });
 
   it("matches the legacy switcher for every week of the first epoch", () => {
@@ -385,7 +390,8 @@ describe("theme-core source", () => {
   it("stays small once comments are stripped (bridge budget, 8.4 item 24)", () => {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\n\s*\n/g, "\n");
     const gzip = gzipSync(code).length;
-    assert.ok(gzip <= 1100, `theme-core is ${gzip} bytes gzip without comments`);
+    // 1100 until 2026-12-30; the seventh theme brought its row and an epoch.
+    assert.ok(gzip <= 1150, `theme-core is ${gzip} bytes gzip without comments`);
   });
 });
 

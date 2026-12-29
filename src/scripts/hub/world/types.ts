@@ -24,7 +24,7 @@ export interface Vec {
 
 /* ------------------------------------------------------------------ registry */
 
-export type HubThemeKey = "xmas" | "pages-stars" | "skyglass" | "constellation" | "mothlight" | "firefly";
+export type HubThemeKey = "xmas" | "fusuma" | "pages-stars" | "skyglass" | "constellation" | "mothlight" | "firefly";
 
 export interface HubThemeRow {
   key: HubThemeKey;

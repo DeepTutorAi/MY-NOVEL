@@ -583,6 +583,12 @@
   scrollbar-color: var(--xm-line) var(--xm-wall);
 }
 
+/* The painted rooms write in ink on paper, which this theme's dark boxes would hide while they are the choice. */
+:root[data-hub-theme="xmas"] .hub-page [data-hub-theme-preview="fusuma"] {
+  --xm-wall: transparent;
+  --xm-wall-2: transparent;
+}
+
 /* A short screen has no room between the edge and the title. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root[data-hub-theme="xmas"] .hub-modal-card {

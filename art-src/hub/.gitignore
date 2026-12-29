@@ -10,6 +10,5 @@ tex/
 wip/
 constellation/sky*
 !constellation/sky.py
-fusuma/fusuma.css
 xmas/people/contact.png
 xmas/people/walks.gif

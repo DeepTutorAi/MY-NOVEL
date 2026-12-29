@@ -6,6 +6,7 @@
 import type { HubThemeKey } from "../world/types";
 import * as constellation from "./themes/constellation";
 import * as firefly from "./themes/firefly";
+import * as fusuma from "./themes/fusuma";
 import * as mothlight from "./themes/mothlight";
 import * as pagesStars from "./themes/pages-stars";
 import * as skyglass from "./themes/skyglass";
@@ -28,6 +29,7 @@ export interface ThemeBackdrops {
 
 const declared: Record<HubThemeKey, ThemeBackdrops | undefined> = {
   xmas: xmas.backdrops,
+  fusuma: fusuma.backdrops,
   "pages-stars": pagesStars.backdrops,
   skyglass: skyglass.backdrops,
   constellation: constellation.backdrops,

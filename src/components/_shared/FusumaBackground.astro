@@ -1,0 +1,125 @@
+---
+// The painted rooms (key "fusuma"): four rooms with doors of gold leaf, one for each season. It has only a live scene
+// (voyage-spec.md, section 11); until that one runs, and for small screens and still readers, pictures of the same
+// rooms stand on [data-rooms-still].
+import "@fontsource/shippori-mincho-b1/latin-600.css";
+import "../../styles/_shared/hub-themes/fusuma.css";
+---
+
+<div class="hub-sky hub-sky-fusuma" data-hub-sky="fusuma" aria-hidden="true">
+  <div data-rooms-still></div>
+</div>
+
+<style>
+  /* The first room, on plain gold between two beams. */
+  .hub-sky-fusuma {
+    background:
+      url("/assets/hub/voyage/fusuma/still-wide-0.avif") center top / cover no-repeat,
+      linear-gradient(180deg, #17100c 0%, #2a1b10 9%, #b98f42 12%, #a87a33 62%, #7a5423 100%);
+  }
+
+  [data-rooms-still],
+  [data-rooms-still] :global(img),
+  .hub-sky-fusuma :global(canvas[data-voyage]) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-rooms-still] {
+    overflow: hidden;
+  }
+
+  [data-rooms-still] :global(img) {
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+
+  /* The mountain stands over the footer, so its picture is laid from the bottom. */
+  [data-rooms-still] :global(img[data-place="4"]) {
+    object-position: center bottom;
+  }
+
+  /* TALL in rooms-stills.ts. */
+  @media (max-aspect-ratio: 4/5) {
+    .hub-sky-fusuma {
+      background-image:
+        url("/assets/hub/voyage/fusuma/still-tall-0.avif"), linear-gradient(180deg, #17100c 0%, #2a1b10 9%, #b98f42 12%, #a87a33 62%, #7a5423 100%);
+    }
+  }
+
+  /* CANAL_QUERY in journey-core.ts: the wide pictures are the live scene's own view, so they keep its scale. */
+  @media (min-width: 1024px) and (min-height: 600px) and (hover: hover) and (pointer: fine) {
+    .hub-sky-fusuma {
+      background-size: max(1920px, 100vw, 177.78vh) auto, auto;
+    }
+
+    [data-rooms-still] :global(img) {
+      left: 50%;
+      width: max(1920px, 100vw, 177.78vh);
+      height: auto;
+      transform: translateX(-50%);
+    }
+
+    [data-rooms-still] :global(img[data-place="4"]) {
+      top: auto;
+      bottom: 0;
+    }
+  }
+
+  .hub-sky-fusuma :global(canvas[data-voyage]) {
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+
+  [data-rooms-still] :global(img[data-shown]),
+  .hub-sky-fusuma :global(canvas[data-voyage][data-shown]) {
+    opacity: 1;
+  }
+
+  :global(html[data-hub-motion="still"]) .hub-sky-fusuma :global(:is(img, canvas)) {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hub-sky-fusuma :global(:is(img, canvas)) {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import type { RoomsStills } from "../../scripts/hub/voyage/rooms-stills";
+  import { bindScene } from "../../scripts/hub/voyage/two-versions";
+  import { on } from "../../scripts/hub/world/bus";
+
+  let stills: RoomsStills | null = null;
+
+  /** Where the live scene does not run, the rooms are shown in still pictures. */
+  const showStills = async () => {
+    const { startStills } = await import("../../scripts/hub/voyage/rooms-stills");
+    const sky = document.querySelector<HTMLElement>('[data-hub-sky="fusuma"]');
+    const frame = sky?.querySelector<HTMLElement>("[data-rooms-still]");
+    if (!sky || !frame) return;
+    if (stills?.frame === frame) return stills.check();
+    stills?.stop();
+    stills = startStills(frame, () => document.documentElement.dataset.hubTheme === "fusuma" && !sky.querySelector("canvas[data-voyage]"));
+  };
+  on("hub:scene", ({ key, status }) => {
+    if (key !== "fusuma") return;
+    if (status === "ready") stills?.check();
+    else void showStills();
+  });
+
+  bindScene({
+    key: "fusuma",
+    container: "fusuma-bg-container",
+    name: "FusumaBg",
+    live: () => import("../../scripts/hub/voyage/fusuma-voyage"),
+    poster: true,
+  });
+</script>

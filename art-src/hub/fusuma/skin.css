@@ -1,0 +1,539 @@
+/* Painted rooms: เรือนทองสี่ฤดู, four rooms behind gold sliding doors (voyage-spec.md, section 11). Stories are hanging
+   scrolls in silk mounts, one weave and one crest each; panels are paper with ink on it, signs are indigo cloth, buttons
+   are pressed in vermilion. Light from the scene arrives as --w-glow on each card wrapper. Written by
+   art-src/hub/fusuma/skin.py from skin.css, which holds everything but the drawings: change it there. */
+
+:root[data-hub-theme="fusuma"],
+.hub-page [data-hub-theme-preview="fusuma"] {
+  --hub-bg: #17100c;
+  --hub-ink: #22150c;
+  --hub-muted: #573d28;
+  --hub-faint: #674c34;
+  --hub-line: rgb(107 71 31 / 0.22);
+  --hub-line-strong: rgb(107 71 31 / 0.5);
+  --hub-panel: #eadcbd;
+  --hub-panel-strong: #f0e4c9;
+  --hub-accent: #a92b1d;
+  --hub-accent-ink: #932315;
+  --hub-accent-contrast: #fbf0d8;
+  --hub-link-hover: #932315;
+  --hub-focus: #b8321f;
+  --hub-focus-halo-color: #fbf0d8;
+  --modal-bg: #eadcbd;
+  --modal-border: rgb(107 71 31 / 0.35);
+  --modal-field-bg: #f7eeda;
+  --modal-danger: #932315;
+  --modal-ornament:
+    @silk.kusabi@ top / auto 12px repeat-x,
+    linear-gradient(#c9973f, #c9973f) 0 12px / 100% 2px no-repeat;
+}
+
+:root[data-hub-theme="fusuma"] {
+  color-scheme: light;
+  --fu-paper: @washi@, linear-gradient(178deg, #efe2c6, #e6d6b4);
+  --fu-fleck: @fleck@;
+  --fu-gilt: linear-gradient(180deg, #d9a94f, #b07f2f);
+  --fu-cloth:
+    linear-gradient(#0b1328, #0b1328) 0 0 / 100% 4px no-repeat,
+    linear-gradient(90deg, transparent calc(33.3% - 1px), #0b1328 0 calc(33.3% + 1px), transparent 0 calc(66.6% - 1px), #0b1328 0 calc(66.6% + 1px), transparent 0) 0 100% / 100% 8px no-repeat,
+    linear-gradient(180deg, #2c4070, #1f2f55);
+  --fu-seal: linear-gradient(180deg, #b93626, #9a2517);
+  --hub-select-bg: #a92b1d;
+  --hub-select-ink: #fbf0d8;
+  --hub-pool: 226 201 140;
+  --hub-pool-a: 0.5;
+  --hub-pool-b: 0.34;
+  --hub-hero-plate: rgb(226 201 140 / 0.86);
+  --hub-hero-ink: #1d0f07;
+  --hub-hero-muted: #2e1a0b;
+  --hub-title-font: "Shippori Mincho B1", var(--font-thai);
+  --hub-title-weight: 600;
+  --hub-title-style: normal;
+  --hub-title-tracking: 0.01em;
+  --hub-title-fill: linear-gradient(180deg, #2b170b, #120904);
+  --hub-title-solid: #1d0f07;
+  --hub-title-glow: drop-shadow(0 1px 0 rgb(255 233 176 / 0.5));
+  --hub-text-shadow: none;
+  --hub-side-bg: #eadcbd;
+  --hub-side-border: #a92b1d;
+  --hub-side-ornament:
+    var(--fu-fleck) right bottom / 240px 152px no-repeat,
+    var(--fu-paper);
+  --card-radius: 2px;
+  --card-body-bg: #e9dbbc;
+  --card-border: #1a100b;
+  --card-border-hover: #e6bd67;
+  --card-shadow: 0 26px 30px -18px rgb(29 15 7 / 0.7), 0 3px 8px rgb(29 15 7 / 0.35);
+  --card-shadow-hover: 0 34px 38px -18px rgb(29 15 7 / 0.75), 0 0 0 2px #e6bd67;
+  --card-lift: -4px;
+  --card-media-bg: #2a1c12;
+  --card-accent-share: 30%;
+  --card-progress-track: #2a1a10;
+  --card-locked-filter: saturate(0.5) brightness(0.62) sepia(0.25);
+  --card-locked-veil: linear-gradient(rgb(23 16 12 / 0.3), rgb(23 16 12 / 0.3));
+  --card-upcoming-filter: saturate(0.8) brightness(0.86) sepia(0.12);
+  --card-seal-ink: #fbf0d8;
+  --card-seal-font: var(--font-thai);
+  --card-seal-text: "ยังไม่คลี่ม้วนภาพ";
+  --resume-bg: #eadcbd;
+  --resume-border: rgb(107 71 31 / 0.4);
+  --resume-ink: #22150c;
+  --resume-action-bg: var(--fu-seal);
+  --resume-action-border: #6f170d;
+  --resume-action-ink: #fdf3dd;
+  --resume-ornament: var(--fu-fleck) right 26px bottom / 240px 152px no-repeat, var(--fu-paper);
+  --chip-bg: #d8b987;
+  --chip-border: #5b3a1b;
+  --chip-ink: #22150c;
+  --chip-btn-border: rgb(91 58 27 / 0.5);
+  --chip-btn-hover: rgb(255 244 210 / 0.35);
+  --chip-avatar-ring: #a92b1d;
+  --window-label-bg: #22335a;
+  --window-label-ink: #f7eedb;
+  --window-label-border: #16223f;
+  --hit-label-bg: #22335a;
+  --hit-label-ink: #f7eedb;
+  --modal-overlay: rgb(23 16 12 / 0.78);
+  --modal-blur: 8px;
+  --modal-radius: 3px;
+  --modal-title-font: var(--font-thai);
+  --footer-ink: #f3e6cc;
+  --footer-line: rgb(217 169 79 / 0.4);
+  --footer-pool: 46 27 17;
+  --footer-pool-a: 1;
+}
+
+/* Hit fractions: the closed doors in the stage, the gap between the scrolls in the mid window. */
+:root[data-hub-theme="fusuma"] .hub-page {
+  --stage-hit-x: 0.2;
+  --stage-hit-y: 0.08;
+  --stage-hit-w: 0.6;
+  --stage-hit-h: 0.84;
+  --mid-hit-x: 0.3;
+  --mid-hit-y: 0.1;
+  --mid-hit-w: 0.6;
+  --mid-hit-h: 0.8;
+}
+
+/* The brush-cut letters of the title are wider than those of the other themes. */
+@media (max-width: 1099.98px) {
+  :root[data-hub-theme="fusuma"] .hub-page {
+    --hub-h1-size: clamp(1.75rem, calc((100vw - 23.5rem) / 9.4), 4rem);
+  }
+}
+
+@media (max-width: 780px) {
+  :root[data-hub-theme="fusuma"] .hub-page {
+    --hub-h1-size: clamp(1.75rem, 9.6vw, 3rem);
+    --stage-hit-x: 0.05;
+    --stage-hit-w: 0.9;
+    --mid-hit-x: 0.45;
+    --mid-hit-w: 0.5;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-hub-theme="fusuma"] .hub-page {
+    --hub-h1-size: clamp(1.75rem, min(11svh, 5.1vw), 2.8rem);
+  }
+}
+
+/* One silk and one crest for each story. */
+@stories@
+
+/* The name on the beam takes some of its dark wood along when the page scrolls. */
+:root[data-hub-theme="fusuma"] .hub-kicker {
+  color: #f0dcb4;
+  text-shadow: 0 0 2px #17100c, 0 0 4px #17100c, 0 0 7px #17100c, 0 0 11px #17100c, 0 0 15px #17100c;
+}
+
+/* The title stands on a cloud of pale gold, so that no door frame runs through its letters. */
+:root[data-hub-theme="fusuma"] .hub-title-group::before {
+  position: absolute;
+  inset: -20px calc(17% - 26px) -26px -32px;
+  border-radius: 48px;
+  filter: blur(15px);
+}
+
+:root[data-hub-theme="fusuma"] .hub-title-group h1::after {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  margin: 0.12em 0 0 18px;
+  content: "";
+  background: @seal@ center / contain no-repeat;
+  transform: rotate(3deg);
+}
+
+@media (max-width: 1099.98px) {
+  :root[data-hub-theme="fusuma"] .hub-title-group::before {
+    position: absolute;
+    right: -12px;
+  }
+
+  :root[data-hub-theme="fusuma"] .hub-title-group h1::after {
+    content: none;
+  }
+}
+
+/* Name tag and theme button: cypress tags hung on the beam. */
+:root[data-hub-theme="fusuma"] :is(.hub-profile-widget, .hub-theme-btn) {
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, #a92b1d 0 4px, #6d1a16 4px 5px, transparent 5px),
+    repeating-linear-gradient(1.5deg, rgb(138 92 42 / 0.12) 0 1px, transparent 1px 5px, rgb(138 92 42 / 0.09) 5px 6px, transparent 6px 13px),
+    linear-gradient(180deg, #e6cb9a, #cda973);
+  box-shadow: inset 0 1px 0 rgb(255 242 207 / 0.6), inset 0 -2px 0 rgb(138 92 42 / 0.4), 0 6px 12px -4px rgb(0 0 0 / 0.7);
+}
+
+:root[data-hub-theme="fusuma"] .hub-theme-btn:hover:not(:disabled) {
+  border-color: #a92b1d;
+  background: linear-gradient(90deg, #a92b1d 0 4px, #6d1a16 4px 5px, transparent 5px), linear-gradient(180deg, #f3dcb0, #dbb983);
+}
+
+:root[data-hub-theme="fusuma"] .hub-profile-widget button {
+  border-radius: 3px;
+}
+
+:root[data-hub-theme="fusuma"] .hub-theme-btn > span:first-child {
+  border-color: transparent;
+  border-radius: 0;
+  background: @fan@ center / contain no-repeat;
+  box-shadow: none;
+}
+
+:root[data-hub-theme="fusuma"] .hub-side-note {
+  border-radius: 0 2px 2px 0;
+  box-shadow: -3px 0 0 #a92b1d, 0 10px 18px -8px rgb(29 15 7 / 0.6);
+}
+
+/* Start panel and resume card: a handscroll laid open between its two rollers. */
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start) {
+  border-radius: 0;
+  box-shadow: 0 16px 22px -12px rgb(29 15 7 / 0.65), inset 0 3px 0 -1px #c9973f, inset 0 -3px 0 -1px #c9973f;
+}
+
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start)::before,
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start)::after {
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  left: -8px;
+  width: 15px;
+  border-radius: 4px;
+  content: "";
+  background:
+    linear-gradient(180deg, #d9a94f 0 3px, #6b471f 3px 5px, transparent 5px calc(100% - 5px), #6b471f calc(100% - 5px) calc(100% - 3px), #d9a94f calc(100% - 3px)),
+    linear-gradient(90deg, #120a07, #6a4433 34%, #2a1810 62%, #0a0504);
+  box-shadow: 3px 4px 7px rgb(29 15 7 / 0.5);
+}
+
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start)::after {
+  right: -8px;
+  left: auto;
+}
+
+:root[data-hub-theme="fusuma"] .hub-pick-btn {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px rgb(253 243 221 / 0.18), 0 4px 8px -3px rgb(29 15 7 / 0.6);
+}
+
+:root[data-hub-theme="fusuma"] .hub-pick-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #cb4432, #a92b1d);
+}
+
+/* Shelf heading and the label of the coming stories: short indigo cloths with white letters. */
+:root[data-hub-theme="fusuma"] .hub-library-head h2 {
+  color: #f7eedb;
+}
+
+:root[data-hub-theme="fusuma"] .hub-library-head::before {
+  position: absolute;
+  top: 50%;
+  left: -18px;
+  z-index: -1;
+  width: 9.1rem;
+  height: 50px;
+  content: "";
+  background: var(--fu-cloth);
+  box-shadow: 0 8px 12px -5px rgb(29 15 7 / 0.6);
+  transform: translateY(-46%);
+}
+
+:root[data-hub-theme="fusuma"] .hub-window-label {
+  border-radius: 0;
+  background: var(--fu-cloth);
+  box-shadow: 0 8px 12px -5px rgb(29 15 7 / 0.6);
+}
+
+:root[data-hub-theme="fusuma"] .hub-window-hit:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px rgb(255 226 150 / 0.4);
+}
+
+/* A story: a hanging scroll. Cord and nail above, silk round the picture and the paper, a roller below. */
+:root[data-hub-theme="fusuma"] .novel-card-wrapper::after {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  width: 190px;
+  height: 38px;
+  content: "";
+  background: @cord@ center / 100% 100% no-repeat;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 2px rgb(29 15 7 / 0.4));
+  pointer-events: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper::before {
+  position: absolute;
+  top: calc(100% - 5px);
+  right: -13px;
+  left: -13px;
+  z-index: 1;
+  height: 17px;
+  border-radius: 4px;
+  content: "";
+  background:
+    linear-gradient(90deg, transparent 11px, #d9a94f 11px 14px, transparent 14px calc(100% - 14px), #d9a94f calc(100% - 14px) calc(100% - 11px), transparent 0) 0 1px / 100% 15px no-repeat,
+    linear-gradient(180deg, #3b2a22, #120b08 38%, #1c120d 62%, #070403) center / calc(100% - 22px) 15px no-repeat,
+    linear-gradient(180deg, #f6ead0, #cdb488 45%, #8d6f45);
+  box-shadow: 0 12px 14px -6px rgb(29 15 7 / 0.6);
+  pointer-events: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card {
+  --card-accent-ink: color-mix(in oklch, var(--novel-accent) 8%, #7a2315);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 24px 9px 15px;
+  content: "";
+  background:
+    linear-gradient(180deg, #4a3226, #160d09) top / 100% 6px no-repeat,
+    linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 5% 95%, rgb(0 0 0 / 0.25)),
+    var(--fu-silk);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* The gold thread inside the silk takes the light of the lamps. */
+:root[data-hub-theme="fusuma"] .novel-card::after {
+  position: absolute;
+  inset: 24px 9px 15px;
+  z-index: 2;
+  border: 2px solid;
+  border-image: linear-gradient(160deg, #f3d88f, #b07f2f 40%, #e6bd67 70%, #8a5f20) 1;
+  content: "";
+  background: linear-gradient(100deg, #b07f2f, #f3d88f 45%, #b98a35) 0 calc(var(--hub-media-h) - 26px) / 100% 6px no-repeat;
+  box-shadow: inset 0 2px 5px rgb(29 15 7 / 0.4);
+  filter: brightness(calc(1 + 0.2 * var(--w-glow)));
+  pointer-events: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-body {
+  background: var(--fu-fleck) right 11px bottom 17px / 240px 152px no-repeat, var(--fu-paper);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-media img {
+  filter: sepia(0.08) saturate(0.95);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-footer {
+  color: color-mix(in oklch, var(--novel-accent) 8%, #7a2315);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card.is-disabled .novel-card-title {
+  color: #22150c;
+}
+
+/* The story's crest, pressed on the paper; a story read to its end carries a stamp instead. */
+:root[data-hub-theme="fusuma"] .novel-card-body::before {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  width: 46px;
+  height: 46px;
+  content: "";
+  background: var(--fu-crest) center / contain no-repeat;
+  opacity: 0.94;
+  transform: rotate(-2deg);
+}
+
+/* In narrow cards it leaves the line of the title free. */
+@media (max-width: 1319.98px) {
+  :root[data-hub-theme="fusuma"] .novel-card-body::before {
+    position: absolute;
+    top: 13px;
+    right: 17px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper[data-card-finished] .novel-card-body::before {
+  position: absolute;
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  border: 2px solid #a92b1d;
+  border-radius: 3px;
+  content: "อ่านจบแล้ว" / "";
+  background: rgb(169 43 29 / 0.08);
+  color: #932315;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  transform: rotate(-5deg);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper[data-chosen] .novel-card-body::after {
+  position: absolute;
+  top: -48px;
+  right: 24px;
+  z-index: 3;
+  padding: 7px 12px 9px;
+  content: "ลองเรื่องนี้" / "";
+  background: var(--fu-cloth);
+  color: #f7eedb;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Not open yet: a reed blind let down over the picture, tied with two red cords. */
+:root[data-hub-theme="fusuma"] .novel-card.is-upcoming .novel-card-media::before {
+  position: absolute;
+  inset: 0 0 50%;
+  z-index: 1;
+  content: "";
+  background:
+    linear-gradient(90deg, transparent calc(24% - 5px), #a92b1d 0, #7f1c11 24%, transparent 0 76%, #a92b1d 0, #7f1c11 calc(76% + 5px), transparent 0),
+    linear-gradient(180deg, transparent calc(100% - 12px), #6b471f calc(100% - 12px) calc(100% - 10px), #c79a55 0 calc(100% - 3px), #4a2f14 0),
+    repeating-linear-gradient(180deg, rgb(211 174 108 / 0.88) 0 3px, rgb(138 98 44 / 0.88) 3px 4px, rgb(42 26 12 / 0.3) 4px 6px);
+  box-shadow: 0 10px 14px -4px rgb(0 0 0 / 0.6);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card .upcoming-seal {
+  z-index: 3;
+  font-size: 0;
+  letter-spacing: 0;
+  text-shadow: none;
+  text-transform: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card .upcoming-seal::before {
+  width: auto;
+  height: auto;
+  border-radius: 1px;
+  content: var(--card-seal-text) / "";
+  background: #a92b1d;
+  box-shadow: 0 0 0 6px #a92b1d, 0 0 0 7px rgb(253 243 221 / 0.35), 0 7px 12px 5px rgb(0 0 0 / 0.5);
+  font-size: 0.86rem;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card .upcoming-seal::after {
+  content: none;
+}
+
+/* Locked: closed paper windows. */
+:root[data-hub-theme="fusuma"] .novel-card.is-disabled .novel-card-media::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+  background:
+    linear-gradient(#17100c, #17100c) center / 5px 100% no-repeat,
+    repeating-linear-gradient(90deg, #4a321d 0 2px, transparent 2px 58px),
+    repeating-linear-gradient(180deg, #4a321d 0 2px, transparent 2px 48px),
+    linear-gradient(180deg, rgb(241 227 196 / 0.85), rgb(220 199 155 / 0.85));
+}
+
+/* How far the reader is: a red cord along the lower edge of the picture. */
+:root[data-hub-theme="fusuma"] .novel-card-progress {
+  z-index: 3;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-progress span {
+  background: repeating-linear-gradient(115deg, #c4463a 0 4px, #7f1c11 4px 6px);
+  box-shadow: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-continue {
+  --card-continue-bg: var(--fu-seal);
+  --card-continue-border: #6f170d;
+
+  border-radius: 3px;
+  box-shadow: 0 4px 8px -3px rgb(29 15 7 / 0.6);
+  color: #fdf3dd;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-continue:is(:hover, :focus-visible) {
+  border-color: #6f170d;
+  background: #c23b2a;
+}
+
+/* Small company: fallen petals on a scroll's upper edge, and a folded crane that shows the way. */
+:root[data-hub-theme="fusuma"] .hub-perch {
+  background: @petals@ center bottom / 28px 18px no-repeat;
+}
+
+:root[data-hub-theme="fusuma"] .hub-guide-body {
+  border-radius: 0;
+  background: @crane@ center / contain no-repeat;
+  filter: drop-shadow(0 4px 3px rgb(29 15 7 / 0.45));
+}
+
+/* Footer: the boards of the veranda, with light words on them. */
+:root[data-hub-theme="fusuma"] .hub-footer {
+  --hub-ink: #fbf0d8;
+  --hub-muted: #f3e6cc;
+  --hub-faint: #dccaa6;
+  --hub-line-strong: #d9a94f;
+}
+
+:root[data-hub-theme="fusuma"] .hub-footer-row {
+  border-top-color: transparent;
+}
+
+:root[data-hub-theme="fusuma"] .hub-footer-row::before {
+  position: absolute;
+  inset: -74px -100vw -28px;
+  background:
+    linear-gradient(180deg, rgb(217 169 79 / 0.55) 0 2px, rgb(0 0 0 / 0.5) 2px 7px, transparent 7px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 190px),
+    repeating-linear-gradient(1deg, rgb(255 255 255 / 0.024) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #4a2c1c, #25140c);
+}
+
+:root[data-hub-theme="fusuma"] .hub-footer-picker {
+  border-radius: 3px;
+}
+
+/* A draught through the rooms: the gold thread flashes up. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-hub-theme="fusuma"][data-hub-motion="full"] .novel-card-wrapper[data-w-beat="a"] .novel-card::after {
+    animation: fu-gust-a 1.1s ease-in-out;
+  }
+
+  :root[data-hub-theme="fusuma"][data-hub-motion="full"] .novel-card-wrapper[data-w-beat="b"] .novel-card::after {
+    animation: fu-gust-b 1.1s ease-in-out;
+  }
+}
+
+@keyframes fu-gust-a {
+  40% {
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes fu-gust-b {
+  40% {
+    filter: brightness(1.6);
+  }
+}
+
+.hub-theme-swatch[data-swatch="fusuma"] {
+  background: @swatch@ center / 72px 48px no-repeat;
+}

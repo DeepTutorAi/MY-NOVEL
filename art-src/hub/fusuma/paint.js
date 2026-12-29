@@ -222,7 +222,25 @@ window.WALLS = {
 };
 window.paintWall = (name) => { const w = window.WALLS[name](); return [w.cv.toDataURL("image/png"), w.hv.toDataURL("image/png")]; };
 
-// Loose pieces for the air: a petal, a maple leaf; four cells of 192.
+// What moves in the air, four cells of 192: a petal, a maple leaf, a dragonfly and a crane, both seen from above with the head up.
+function dragonfly(g, r) {
+  for (const side of [-1, 1]) for (const [at, turn, long, wide] of [[-0.42, -0.16, 0.92, 0.17], [-0.24, 0.2, 0.84, 0.21]]) {
+    g.save(); g.translate(0, r * at); g.scale(side, 1); g.rotate(turn); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(r * long * 0.3, -r * wide * 0.7, r * long * 0.9, -r * wide * 0.8, r * long, -r * 0.02); g.bezierCurveTo(r * long * 0.95, r * wide * 0.55, r * long * 0.4, r * wide * 0.6, 0, r * 0.03); g.closePath();
+    g.fillStyle = "#e9f4f2"; g.globalAlpha = 0.62; g.fill(); g.clip(); g.globalAlpha = 0.6; g.strokeStyle = "#4d6f78"; g.lineWidth = 1; for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * long * 0.5, r * wide * (k / 3 - 1) * 0.6, r * long, r * wide * (k / 3 - 1) * 0.7); g.stroke(); } for (let k = 2; k < 11; k++) { g.beginPath(); g.moveTo(r * long * k * 0.09, -r); g.lineTo(r * long * k * 0.09 + 3, r); g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = "#1c2f3d"; g.fillRect(r * long * 0.82, -r * wide * 0.72, r * 0.09, r * 0.05); g.restore();
+  }
+  g.lineCap = "round"; for (const [col, w0] of [["#16303f", 1], ["#3f86a0", 0.62], ["#a9dbe0", 0.2]]) { g.strokeStyle = col; g.lineWidth = r * 0.075 * w0; g.beginPath(); g.moveTo(0, -r * 0.1); g.lineTo(0, r * 0.94); g.stroke(); g.lineWidth = r * 0.17 * w0; g.beginPath(); g.moveTo(0, -r * 0.5); g.lineTo(0, -r * 0.14); g.stroke(); }
+  g.strokeStyle = "#16303f"; g.lineWidth = 1.6; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(-r * 0.036, r * (0.12 + k * 0.13)); g.lineTo(r * 0.036, r * (0.12 + k * 0.13)); g.stroke(); }
+  for (const side of [-1, 1]) { g.fillStyle = "#1d5a5e"; g.beginPath(); g.ellipse(side * r * 0.07, -r * 0.63, r * 0.075, r * 0.09, 0, 0, 7); g.fill(); g.fillStyle = "#bdeee4"; g.beginPath(); g.arc(side * r * 0.055, -r * 0.665, r * 0.022, 0, 7); g.fill(); }
+}
+function crane(g, r) {
+  for (const side of [-1, 1]) { g.save(); g.scale(side, 1); const wing = new Path2D(); wing.moveTo(0, -r * 0.2); wing.bezierCurveTo(r * 0.3, -r * 0.36, r * 0.62, -r * 0.34, r * 0.98, -r * 0.1); wing.bezierCurveTo(r * 0.8, r * 0.02, r * 0.4, r * 0.16, 0, r * 0.16); wing.closePath(); g.fillStyle = "#fbf6ec"; g.fill(wing); g.clip(wing);
+    g.fillStyle = "#1b1a22"; for (let k = 0; k < 9; k++) { const x = r * (0.06 + k * 0.105), y = r * (0.15 - k * 0.026); g.beginPath(); g.moveTo(x, y - r * 0.13); g.quadraticCurveTo(x + r * 0.1, y - r * 0.02, x + r * 0.05, y + r * 0.09); g.lineTo(x - r * 0.05, y + r * 0.09); g.closePath(); g.fill(); }
+    g.strokeStyle = "#cfc3b2"; g.lineWidth = 1.2; for (let k = 1; k < 9; k++) { g.beginPath(); g.moveTo(r * k * 0.1, -r * 0.3); g.lineTo(r * (k * 0.1 + 0.03), r * 0.04); g.stroke(); } g.restore(); }
+  g.lineCap = "round"; g.strokeStyle = "#23202a"; g.lineWidth = r * 0.03; for (const x of [-0.02, 0.02]) { g.beginPath(); g.moveTo(r * x, r * 0.3); g.lineTo(r * x * 0.6, r * 0.86); g.stroke(); }
+  g.fillStyle = "#fbf6ec"; g.beginPath(); g.ellipse(0, 0, r * 0.1, r * 0.34, 0, 0, 7); g.fill(); g.strokeStyle = "#1b1a22"; g.lineWidth = r * 0.055; g.beginPath(); g.moveTo(0, -r * 0.3); g.lineTo(0, -r * 0.7); g.stroke(); g.fillStyle = "#fbf6ec"; g.beginPath(); g.ellipse(0, -r * 0.76, r * 0.045, r * 0.075, 0, 0, 7); g.fill(); g.fillStyle = "#c2281f"; g.beginPath(); g.arc(0, -r * 0.8, r * 0.032, 0, 7); g.fill(); g.strokeStyle = "#8f8a78"; g.lineWidth = r * 0.02; g.beginPath(); g.moveTo(0, -r * 0.83); g.lineTo(0, -r * 0.95); g.stroke();
+}
 window.atlas = () => { const w = new Wall(5), S = 192; const cv = document.createElement("canvas"); cv.width = S * 4; cv.height = S; const g = cv.getContext("2d");
   g.save(); g.translate(S / 2, S * 0.92); cherryPetal(g, S * 0.8); const q = g.createLinearGradient(0, 0, 0, -S * 0.8); q.addColorStop(0, "#e58fa2"); q.addColorStop(0.5, "#fbdde0"); q.addColorStop(1, "#fff4f1"); g.fillStyle = q; g.fill(); g.restore();
-  w.c.clearRect(0, 0, W, H); maple(w, S / 2, S * 0.6, S * 0.52, 0, 0.4, ["#d8451d", "#9c1f18"]); g.drawImage(w.cv, 0, 0, S, S, S, 0, S, S); return cv.toDataURL("image/png"); };
+  w.c.clearRect(0, 0, W, H); maple(w, S / 2, S * 0.6, S * 0.52, 0, 0.4, ["#d8451d", "#9c1f18"]); g.drawImage(w.cv, 0, 0, S, S, S, 0, S, S);
+  for (const [i, draw] of [[2, dragonfly], [3, crane]]) { g.save(); g.translate(S * (i + 0.5), S / 2); draw(g, S * 0.47); g.restore(); } return cv.toDataURL("image/png"); };

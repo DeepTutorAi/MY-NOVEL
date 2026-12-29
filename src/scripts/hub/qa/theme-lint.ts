@@ -6,6 +6,7 @@ import { normalizeSelector, parseCss, parseTimeMs, splitTopLevel, walkAtRules, w
 
 export const THEME_ABBREV: Record<HubThemeKey, string> = {
   xmas: "xm",
+  fusuma: "fu",
   "pages-stars": "lib",
   skyglass: "sg",
   constellation: "con",

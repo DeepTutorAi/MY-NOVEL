@@ -10,6 +10,7 @@
 /** @type {readonly HubThemeRow[]} */
 export const HUB_THEMES = [
   { key: "xmas", bind: "XmasBg", container: "xmas-bg-container", themeColor: "#2d2852", enabled: true, season: ["12-15", "01-02"] },
+  { key: "fusuma", bind: "FusumaBg", container: "fusuma-bg-container", themeColor: "#17100c", enabled: true },
   { key: "pages-stars", bind: "PagesStarsBg", container: "pages-stars-bg-container", themeColor: "#07060c", enabled: true },
   { key: "skyglass", bind: "SkyglassBg", container: "skyglass-bg-container", themeColor: "#9db8d2", enabled: true },
   { key: "constellation", bind: "DynamicCityBg", container: "constellation-bg-container", themeColor: "#060812", enabled: true },
@@ -22,6 +23,7 @@ export const HUB_THEMES = [
 export const ROTATION_EPOCHS = [
   { from: "2026-01-05T07:00:00+07:00", order: ["constellation", "mothlight", "firefly", "pages-stars"] },
   { from: "2026-11-23T07:00:00+07:00", order: ["pages-stars", "skyglass", "constellation", "mothlight", "firefly"] },
+  { from: "2027-01-04T07:00:00+07:00", order: ["fusuma", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"] },
 ];
 
 /** @type {HubThemeKey} */

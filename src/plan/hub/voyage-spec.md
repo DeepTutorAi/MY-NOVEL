@@ -2,7 +2,7 @@
 
 New desktop backgrounds for the hub, one for each theme. Sections 1 to 5 describe the canal (`firefly`) and the
 parts all scenes share, 6 the library (`pages-stars`), 7 the glass lift (`skyglass`), 8 the silk of light
-(`constellation`), 9 the garden walk (`mothlight`). The author's decisions, all of 2026-12-22:
+(`constellation`), 9 the garden walk (`mothlight`), 10 the December town (`xmas`), 11 the painted rooms (`fusuma`). The author's decisions, all of 2026-12-22:
 
 - **Only the background changes.** The home page keeps its old interface and layout exactly: top bar,
   hero, start panel, shelf, cards, scene windows, footer, theme picker. Two trials with their own
@@ -577,3 +577,95 @@ stays. `FOCUS` says which part of a picture a narrow window shows.
   `paints.ts`, `stage.ts`, `town-renderer.ts` with `shaders/town/`, `art.ts`, `stills.ts`, `places/`.
 - Checks: the unit tests beside those files, and `qa/town-e2e.ts`, which sets the reader's clock and looks at the season's
   edges, the change of places, the hours, phones and failures in a real browser.
+
+## 11. The painted rooms (`fusuma`)
+
+A lasting theme with a live scene only, chosen by the author on 2026-12-23 and put on the site on 2026-12-30 with an
+interface of its own (11.6). It takes part in the weekly rotation from 4 January 2027.
+
+### 11.1 The picture
+
+Four rooms in a row behind sliding doors of gold leaf, as in an old Japanese palace. Each is painted for a season, with
+its own light. Scrolling the page is the way through them; doors slide open ahead of the reader.
+
+| Strip | Picture |
+|---|---|
+| top | spring: weeping cherry over closed gold doors, morning light; the reader's name tag hangs on the beam |
+| `stage` | the doors with their clouds of raised gold, a dark blue stream along the foot of the wall |
+| first row of cards | summer: irises, dragonflies, noon |
+| second row | autumn: maples, late amber light |
+| `mid`, "stories on their way" | the doors between autumn and winter, half open on a gold moon |
+| row of the coming stories | winter: pines under snow and camellias on silver leaf, moonlight |
+| `ground` | the last doors stand open on Mount Fuji before sunrise, paper lanterns rise over a sea of cloud |
+
+### 11.2 The way
+
+`rooms-core.ts` counts in metres: rooms of 5.2 by 5.2 m, doors of 1.3 by 2.4 m, the eye at 1.44 m. `walkAt` puts three
+places on the page: its top, the strip of the coming stories, its end. Doors open between 2.95 and 1.75 m ahead, the
+last ones earlier, so never more than two rooms are in sight.
+
+One focal length in css pixels (`FOCAL_CSS`) holds for every window. `viewAt` tilts the view instead: at the top of the
+page the beam lies behind the top bar, at its end the mountain stands in the strip over the footer. A taller window
+shows more of the floor.
+
+### 11.3 How it is drawn
+
+- Everything but the lamps is flat, so every surface is a strip of four corners with a shader of its own: walls, beams
+  and ceiling, floor, the country outside. The first draft asked one shader for all of it, by a ray for each pixel, and
+  took five seconds to compile; these take one together.
+- The gold is computed: squares of leaf laid askew, clouds in raised gold, wear, a stream with moving lines of gold.
+  What is costly in it is worked out once for each wall (`ground.frag.glsl`).
+- The plants are pictures: colour with coverage, and the height of the paint. The paint stands 22 mm off the leaf, slides
+  against it as the reader moves, throws a shadow away from the candle and shines on its ridges.
+- The floor is black lacquer over boards. It shows a second picture of the rooms, drawn upside down at half the size
+  without the fine parts (`SKETCH`), and moves and softens it with the distance of what is mirrored.
+- Rooms after the first load one after another. A wall without its picture yet is plain gold; the paint fades in.
+
+### 11.4 Light
+
+Paper over the doors and the day behind the reader, two standing paper lamps in each room, and a candle in the reader's
+hand that follows the pointer. It is held out towards the next doors, so its light gathers on them. The last pass adds a
+soft glow round what is brighter than white paper, and turns light into colour.
+
+### 11.5 With the page
+
+| Reader | Rooms |
+|---|---|
+| moves the pointer | the candle's light, shadows and glints on the leaf follow it |
+| looks at a card | the lamps burn up, the candle takes some of the story's colour, the gold thread of its scroll shines (`--w-glow`) |
+| presses a card | a draught goes through the room, its gold thread flashes |
+| picks a story at random | light runs over the leaf on both sides of the chosen card |
+| `stage` or `mid`, tap / arrows; a wall, click | light runs outwards from that place, pieces of the season and flakes of gold fly up / a draught to that side |
+| sky behind the last doors, click | a paper lantern rises from there |
+| has read more | more lanterns rise, from 56 up to 90 |
+| stays before the mountain | the sky grows lighter |
+
+Rare events: `draught`, about once a minute; `cranes`, a flock that crosses the view of the mountain while it is in sight.
+`?event=<name>` shows one soon after the page has loaded.
+
+### 11.6 The interface
+
+By the author's order this theme redraws the interface like the December town does, without touching its layout: stories
+are hanging scrolls with a silk weave and a vermilion crest each, panels are handscrolls and paper, signs are indigo
+cloth, buttons are pressed in vermilion, the footer is a veranda. A coming story has a reed blind half let down.
+A novel without a silk and a crest of its own needs one in `skin.py`.
+
+### 11.7 Small screens, stillness and failure
+
+Phones, reduced motion, a pause and browsers without WebGL2 get still pictures of the same rooms, one for each room and
+one for the country outside, which change with the scroll position (`rooms-stills.ts`). There are wide and tall ones; the
+first lies in the style sheet of `FusumaBackground.astro` and is also what stands there until the first live frame. The
+wide pictures have the scale of the live view, so nothing moves when it takes over.
+
+If the pictures of the first room do not come, the still ones stay. If those of a later room do not, its walls stay
+plain gold.
+
+### 11.8 Files
+
+- `public/assets/hub/voyage/fusuma/`: three walls and one picture of heights for each room, `pieces.avif` (petal, maple
+  leaf, dragonfly, crane), `fuji.avif`, ten still pictures. The scripts that make them and the style sheet are in
+  `art-src/hub/fusuma/`.
+- `src/scripts/hub/voyage/`: `fusuma-voyage.ts` (the scene), `rooms-core.ts` (places, eye, what a point shows),
+  `rooms-air.ts` (all that flies), `rooms-renderer.ts` with `shaders/rooms/`, `rooms-play.ts` (the page),
+  `rooms-stills.ts`.
+- Checks: the unit tests beside those files, and `roomsFlow` in `qa/rooms-e2e.ts`, which `hub-e2e.ts` runs.

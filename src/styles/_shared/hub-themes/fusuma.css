@@ -1,0 +1,567 @@
+/* Painted rooms: เรือนทองสี่ฤดู, four rooms behind gold sliding doors (voyage-spec.md, section 11). Stories are hanging
+   scrolls in silk mounts, one weave and one crest each; panels are paper with ink on it, signs are indigo cloth, buttons
+   are pressed in vermilion. Light from the scene arrives as --w-glow on each card wrapper. Written by
+   art-src/hub/fusuma/skin.py from skin.css, which holds everything but the drawings: change it there. */
+
+:root[data-hub-theme="fusuma"],
+.hub-page [data-hub-theme-preview="fusuma"] {
+  --hub-bg: #17100c;
+  --hub-ink: #22150c;
+  --hub-muted: #573d28;
+  --hub-faint: #674c34;
+  --hub-line: rgb(107 71 31 / 0.22);
+  --hub-line-strong: rgb(107 71 31 / 0.5);
+  --hub-panel: #eadcbd;
+  --hub-panel-strong: #f0e4c9;
+  --hub-accent: #a92b1d;
+  --hub-accent-ink: #932315;
+  --hub-accent-contrast: #fbf0d8;
+  --hub-link-hover: #932315;
+  --hub-focus: #b8321f;
+  --hub-focus-halo-color: #fbf0d8;
+  --modal-bg: #eadcbd;
+  --modal-border: rgb(107 71 31 / 0.35);
+  --modal-field-bg: #f7eeda;
+  --modal-danger: #932315;
+  --modal-ornament:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='30' viewBox='0 0 20 30'%3E%3Cpath fill='%2374191f' d='M0 0h20v30H0z'/%3E%3Cpath fill='%23a9524a' d='M0 5l5-5v16l-5 5zM10 5L5 0v16l5 5zM10 20l5-5v15h-1l-4 5zM20 20l-5-5v15h1l4 5zM10 -10l5-5v16l-5 5zM20 -10l-5-5v16l5 5z'/%3E%3C/svg%3E") top / auto 12px repeat-x,
+    linear-gradient(#c9973f, #c9973f) 0 12px / 100% 2px no-repeat;
+}
+
+:root[data-hub-theme="fusuma"] {
+  color-scheme: light;
+  --fu-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.021 .026' numOctaves='5' stitchTiles='stitch' seed='6'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .30 0 0 0 0 .14 0 0 0 .42 -.13'/%3E%3C/filter%3E%3Cpath filter='url%28%23f%29' d='M0 0h320v320H0z'/%3E%3Cpath fill='none' stroke='%238a6636' stroke-width='.7' opacity='.17' d='M260 88q10 -15 8 -33M209 259q6 14 2 29M126 224q-15 -3 -29 -7M239 162q11 -3 22 -4M183 95q12 -7 22 -16M245 135q-5 4 -10 8M149 281q-4 -12 -16 -18M267 226q-17 2 -34 3M187 47q3 -9 13 -6M42 133q-12 -12 -29 -17M170 35q6 19 1 38M277 51q-5 20 -6 42M189 194q5 7 8 15M64 214q15 -2 21 12M259 71q-6 8 -16 10M162 128q11 18 22 36M170 109q-3 12 -15 10M285 102q-0 -12 -10 -20M52 60q-8 -0 -10 -8M32 267q-21 -4 -41 -9M220 256q-10 -15 -14 -33M75 168q-1 16 11 26M123 272q10 -9 13 -23M243 85q-16 -11 -34 -19M234 154q4 -21 20 -34M91 112q23 7 36 27M114 154q19 -11 42 -11M41 165q1 -20 17 -32'/%3E%3C/svg%3E"), linear-gradient(178deg, #efe2c6, #e6d6b4);
+  --fu-fleck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='152' viewBox='0 0 240 152'%3E%3Cpath fill='%23c79636' opacity='.62' d='M62 140l4 1 -1 1-1 -1zM104 113l3 -2 -1 3-3 0zM72 67l1 0 -1 1-3 0zM206 142l2 0 0 3-3 0zM24 50l3 1 1 1-1 -1zM123 142l3 -2 0 3-3 0zM219 71l2 1 0 3-2 0zM117 147l3 0 -1 1-1 0zM162 4l4 0 -1 3-1 -1zM107 31l4 0 -1 2-2 1zM152 139l2 0 -1 1-3 -1zM73 71l2 -2 0 1-2 0zM8 149l1 0 1 3-2 -1zM84 141l2 1 1 3-1 0zM160 146l4 0 -1 2-2 1zM42 138l1 0 -1 2-1 0zM202 61l3 2 -1 2-1 0zM236 146l1 -2 -1 3-1 1zM175 13l1 2 0 3-1 0zM11 148l3 1 1 1-2 -1zM63 128l4 -2 -1 2-2 -1zM167 38l2 1 -1 1-1 0zM66 144l2 -1 0 2-1 0zM15 38l3 2 -1 3-2 1zM169 43l1 1 0 1-2 -1zM225 109l2 0 0 3-2 1zM82 58l2 0 0 2-2 -1zM221 13l2 -2 0 3-1 0zM172 47l2 1 1 2-3 0zM101 145l1 -1 -1 1-3 0zM31 132l4 -1 1 1-1 -1zM173 103l4 2 0 1-1 -1zM180 105l4 2 0 3-1 -1zM94 149l1 0 0 1-1 1zM118 134l3 1 -1 2-2 -1zM21 149l3 2 0 2-3 0zM19 99l2 0 0 2-1 1zM44 135l2 -1 1 1-2 0zM222 137l1 -1 -1 3-2 -1zM141 149l4 2 -1 3-1 0zM218 141l2 -1 1 1-3 -1zM158 33l4 2 0 3-2 1zM160 127l2 0 1 2-3 0zM36 128l2 2 -1 2-2 -1zM149 64l1 -2 0 3-1 0zM169 134l2 0 -1 3-1 1zM195 54l3 -2 -1 1-3 0zM171 109l1 -2 -1 3-2 1z'/%3E%3C/svg%3E");
+  --fu-gilt: linear-gradient(180deg, #d9a94f, #b07f2f);
+  --fu-cloth:
+    linear-gradient(#0b1328, #0b1328) 0 0 / 100% 4px no-repeat,
+    linear-gradient(90deg, transparent calc(33.3% - 1px), #0b1328 0 calc(33.3% + 1px), transparent 0 calc(66.6% - 1px), #0b1328 0 calc(66.6% + 1px), transparent 0) 0 100% / 100% 8px no-repeat,
+    linear-gradient(180deg, #2c4070, #1f2f55);
+  --fu-seal: linear-gradient(180deg, #b93626, #9a2517);
+  --hub-select-bg: #a92b1d;
+  --hub-select-ink: #fbf0d8;
+  --hub-pool: 226 201 140;
+  --hub-pool-a: 0.5;
+  --hub-pool-b: 0.34;
+  --hub-hero-plate: rgb(226 201 140 / 0.86);
+  --hub-hero-ink: #1d0f07;
+  --hub-hero-muted: #2e1a0b;
+  --hub-title-font: "Shippori Mincho B1", var(--font-thai);
+  --hub-title-weight: 600;
+  --hub-title-style: normal;
+  --hub-title-tracking: 0.01em;
+  --hub-title-fill: linear-gradient(180deg, #2b170b, #120904);
+  --hub-title-solid: #1d0f07;
+  --hub-title-glow: drop-shadow(0 1px 0 rgb(255 233 176 / 0.5));
+  --hub-text-shadow: none;
+  --hub-side-bg: #eadcbd;
+  --hub-side-border: #a92b1d;
+  --hub-side-ornament:
+    var(--fu-fleck) right bottom / 240px 152px no-repeat,
+    var(--fu-paper);
+  --card-radius: 2px;
+  --card-body-bg: #e9dbbc;
+  --card-border: #1a100b;
+  --card-border-hover: #e6bd67;
+  --card-shadow: 0 26px 30px -18px rgb(29 15 7 / 0.7), 0 3px 8px rgb(29 15 7 / 0.35);
+  --card-shadow-hover: 0 34px 38px -18px rgb(29 15 7 / 0.75), 0 0 0 2px #e6bd67;
+  --card-lift: -4px;
+  --card-media-bg: #2a1c12;
+  --card-accent-share: 30%;
+  --card-progress-track: #2a1a10;
+  --card-locked-filter: saturate(0.5) brightness(0.62) sepia(0.25);
+  --card-locked-veil: linear-gradient(rgb(23 16 12 / 0.3), rgb(23 16 12 / 0.3));
+  --card-upcoming-filter: saturate(0.8) brightness(0.86) sepia(0.12);
+  --card-seal-ink: #fbf0d8;
+  --card-seal-font: var(--font-thai);
+  --card-seal-text: "ยังไม่คลี่ม้วนภาพ";
+  --resume-bg: #eadcbd;
+  --resume-border: rgb(107 71 31 / 0.4);
+  --resume-ink: #22150c;
+  --resume-action-bg: var(--fu-seal);
+  --resume-action-border: #6f170d;
+  --resume-action-ink: #fdf3dd;
+  --resume-ornament: var(--fu-fleck) right 26px bottom / 240px 152px no-repeat, var(--fu-paper);
+  --chip-bg: #d8b987;
+  --chip-border: #5b3a1b;
+  --chip-ink: #22150c;
+  --chip-btn-border: rgb(91 58 27 / 0.5);
+  --chip-btn-hover: rgb(255 244 210 / 0.35);
+  --chip-avatar-ring: #a92b1d;
+  --window-label-bg: #22335a;
+  --window-label-ink: #f7eedb;
+  --window-label-border: #16223f;
+  --hit-label-bg: #22335a;
+  --hit-label-ink: #f7eedb;
+  --modal-overlay: rgb(23 16 12 / 0.78);
+  --modal-blur: 8px;
+  --modal-radius: 3px;
+  --modal-title-font: var(--font-thai);
+  --footer-ink: #f3e6cc;
+  --footer-line: rgb(217 169 79 / 0.4);
+  --footer-pool: 46 27 17;
+  --footer-pool-a: 1;
+}
+
+/* Hit fractions: the closed doors in the stage, the gap between the scrolls in the mid window. */
+:root[data-hub-theme="fusuma"] .hub-page {
+  --stage-hit-x: 0.2;
+  --stage-hit-y: 0.08;
+  --stage-hit-w: 0.6;
+  --stage-hit-h: 0.84;
+  --mid-hit-x: 0.3;
+  --mid-hit-y: 0.1;
+  --mid-hit-w: 0.6;
+  --mid-hit-h: 0.8;
+}
+
+/* The brush-cut letters of the title are wider than those of the other themes. */
+@media (max-width: 1099.98px) {
+  :root[data-hub-theme="fusuma"] .hub-page {
+    --hub-h1-size: clamp(1.75rem, calc((100vw - 23.5rem) / 9.4), 4rem);
+  }
+}
+
+@media (max-width: 780px) {
+  :root[data-hub-theme="fusuma"] .hub-page {
+    --hub-h1-size: clamp(1.75rem, 9.6vw, 3rem);
+    --stage-hit-x: 0.05;
+    --stage-hit-w: 0.9;
+    --mid-hit-x: 0.45;
+    --mid-hit-w: 0.5;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-hub-theme="fusuma"] .hub-page {
+    --hub-h1-size: clamp(1.75rem, min(11svh, 5.1vw), 2.8rem);
+  }
+}
+
+/* One silk and one crest for each story. */
+:root[data-hub-theme="fusuma"] .novel-card-wrapper:is([data-novel-slug="lodge"], [data-upcoming-slug="lodge"]) {
+  --fu-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='31.2' viewBox='0 0 18 31.2'%3E%3Cpath fill='%2325324f' d='M0 0h18v31.2H0z'/%3E%3Cpath d='M0 -10.4L0 0M0 0L9 -15.6M-9 -15.6L0 0M-9 -5.2L0 0M-18 0L0 0M18 -10.4L18 0M18 0L27 -15.6M18 0L9 -15.6M18 0L9 -5.2M0 0L9 -5.2M0 0L18 0M18 0L27 -5.2M18 0L36 0M-9 5.2L0 0M-9 15.6L0 0M0 0L9 5.2M18 0L9 5.2M9 15.6L9 5.2M18 0L9 15.6M0 0L9 15.6M0 0L0 10.4M0 10.4L9 15.6M-9 15.6L0 10.4M-9 15.6L9 15.6M18 0L27 5.2M18 0L27 15.6M18 0L18 10.4M18 10.4L27 15.6M18 10.4L9 15.6M27 15.6L9 15.6M-9 15.6L0 20.8M0 20.8L9 15.6M0 20.8L0 31.2M0 31.2L9 15.6M-9 15.6L0 31.2M-9 26L0 31.2M-18 31.2L0 31.2M18 20.8L9 15.6M18 20.8L27 15.6M18 20.8L18 31.2M18 31.2L27 15.6M18 31.2L9 15.6M9 15.6L9 26M18 31.2L9 26M0 31.2L9 26M0 31.2L18 31.2M18 31.2L27 26M18 31.2L36 31.2M-9 36.4L0 31.2M-9 46.8L0 31.2M0 31.2L9 36.4M18 31.2L9 36.4M18 31.2L9 46.8M0 31.2L9 46.8M0 31.2L0 41.6M18 31.2L27 36.4M18 31.2L27 46.8M18 31.2L18 41.6' stroke='%238f9dbb' stroke-width='.8'/%3E%3C/svg%3E");
+  --fu-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23a92b1d' d='M4 3.4l19-.9 21 1 .7 19.500-.8 21.300-20 .8-20.300-1L2.900 24z'/%3E%3Cg fill='none' stroke='%23f3e4c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 22L24 10M24 15L20 12M24 15L28 12M25.7 23L36.1 17M31.8 19.5L32.4 14.6M31.8 19.5L36.3 21.5M25.7 25L36.1 31M31.8 28.5L36.3 26.5M31.8 28.5L32.4 33.4M24 26L24 38M24 33L28 36M24 33L20 36M22.3 25L11.9 31M16.2 28.5L15.6 33.4M16.2 28.5L11.7 26.5M22.3 23L11.9 17M16.2 19.5L11.7 21.5M16.2 19.5L15.6 14.6'/%3E%3Ccircle cx='24' cy='24' r='17.500' stroke-width='1.500'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper:is([data-novel-slug="tsukinomi"], [data-upcoming-slug="tsukinomi"]) {
+  --fu-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='%235b3460' d='M0 0h16v16H0z'/%3E%3Cg fill='none' stroke='%23c79bb6' stroke-width='.9'%3E%3Ccircle cx='0' cy='0' r='11.3'/%3E%3Ccircle cx='0' cy='16' r='11.3'/%3E%3Ccircle cx='16' cy='0' r='11.3'/%3E%3Ccircle cx='16' cy='16' r='11.3'/%3E%3Ccircle cx='8' cy='8' r='11.3' opacity='0'/%3E%3C/g%3E%3Cpath fill='%23c79bb6' d='M8 6l2 2-2 2-2-2z'/%3E%3C/svg%3E");
+  --fu-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23a92b1d' d='M4 3.4l19-.9 21 1 .7 19.500-.8 21.300-20 .8-20.300-1L2.900 24z'/%3E%3Cg fill='none' stroke='%23f3e4c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='24' r='17.500' stroke-width='1.500'/%3E%3Cpath fill='%23f3e4c6' stroke='none' d='M28 10a10.500 10.500 0 1 0 6 17 9 9 0 1 1-6-17z'/%3E%3Cpath d='M9.500 33q3.600-3.600 7.200 0t7.200 0 7.200 0 7.200 0M14 38q2.500-2.500 5 0t5 0 5 0 5 0' stroke-width='1.700'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper:is([data-novel-slug="sea"], [data-upcoming-slug="sea"]) {
+  --fu-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath fill='%230f4b50' d='M0 0h20v10H0z'/%3E%3Ccircle cx='10' cy='0' r='10' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='10' cy='0' r='7' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='10' cy='0' r='4' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='0' cy='5' r='10' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='0' cy='5' r='7' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='0' cy='5' r='4' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='20' cy='5' r='10' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='20' cy='5' r='7' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='20' cy='5' r='4' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='10' cy='10' r='10' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='10' cy='10' r='7' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='10' cy='10' r='4' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='0' cy='15' r='10' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='0' cy='15' r='7' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='0' cy='15' r='4' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='20' cy='15' r='10' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3Ccircle cx='20' cy='15' r='4' fill='%230f4b50' stroke='%236fb3a6' stroke-width='.8'/%3E%3C/svg%3E");
+  --fu-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23a92b1d' d='M4 3.4l19-.9 21 1 .7 19.500-.8 21.300-20 .8-20.300-1L2.900 24z'/%3E%3Cg fill='none' stroke='%23f3e4c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='24' r='17.500' stroke-width='1.500'/%3E%3Cpath d='M7.500 19q4 7 8.250 0 4 7 8.250 0 4 7 8.250 0 4 7 8.250 0M10 14q3.500 5.500 7 0 3.500 5.500 7 0 3.500 5.500 7 0 3.500 5.500 7 0' stroke-width='1.800'/%3E%3Cpath d='M24 27v5M17 26v3M31 26v3M24 36.500v.5' stroke-width='1.800'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper:is([data-novel-slug="kusabi"], [data-upcoming-slug="kusabi"]) {
+  --fu-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='30' viewBox='0 0 20 30'%3E%3Cpath fill='%2374191f' d='M0 0h20v30H0z'/%3E%3Cpath fill='%23a9524a' d='M0 5l5-5v16l-5 5zM10 5L5 0v16l5 5zM10 20l5-5v15h-1l-4 5zM20 20l-5-5v15h1l4 5zM10 -10l5-5v16l-5 5zM20 -10l-5-5v16l5 5z'/%3E%3C/svg%3E");
+  --fu-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23a92b1d' d='M4 3.4l19-.9 21 1 .7 19.500-.8 21.300-20 .8-20.300-1L2.900 24z'/%3E%3Cg fill='none' stroke='%23f3e4c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 25L24 10l16 15M12.500 25L24 14.600 35.500 25'/%3E%3Cpath d='M14 26v12M34 26v12M10 38h28M24 26l4.500 12h-9z' /%3E%3Cpath fill='%23f3e4c6' stroke='none' d='M24 25.500l3.800 11.500h-7.600z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper:is([data-novel-slug="hizumi"], [data-upcoming-slug="hizumi"]) {
+  --fu-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath fill='%233a3364' d='M0 0h20v10H0z'/%3E%3Ccircle cx='10' cy='0' r='10' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='10' cy='0' r='7' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='10' cy='0' r='4' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='0' cy='5' r='10' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='0' cy='5' r='7' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='0' cy='5' r='4' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='20' cy='5' r='10' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='20' cy='5' r='7' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='20' cy='5' r='4' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='10' cy='10' r='10' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='10' cy='10' r='7' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='10' cy='10' r='4' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='0' cy='15' r='10' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='0' cy='15' r='7' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='0' cy='15' r='4' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='20' cy='15' r='10' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3Ccircle cx='20' cy='15' r='4' fill='%233a3364' stroke='%239a8fc9' stroke-width='.8'/%3E%3C/svg%3E");
+  --fu-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23a92b1d' d='M4 3.4l19-.9 21 1 .7 19.500-.8 21.300-20 .8-20.300-1L2.900 24z'/%3E%3Cg fill='none' stroke='%23f3e4c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='24' r='17'/%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Cpath d='M25 19.1L27.4 7.3M28.2 21.2L38.2 14.6M28.9 25L40.7 27.4M26.8 28.2L33.4 38.2M23 28.9L20.6 40.7M19.8 26.8L9.8 33.4M19.1 23L7.3 20.6M21.2 19.8L14.6 9.8'/%3E%3Ccircle cx='24' cy='24' r='11' stroke-width='1.300' stroke-dasharray='7 4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper:is([data-novel-slug="ruin"], [data-upcoming-slug="ruin"]) {
+  --fu-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15.6' height='27' viewBox='0 0 15.6 27'%3E%3Cpath fill='%232c5168' d='M0 0h15.6v27H0z'/%3E%3Cpath d='M0 9L7.8 4.5L7.8 -4.5L0 -9L-7.8 -4.5L-7.8 4.5ZM0 4.6L4 2.3L4 -2.3L0 -4.6L-4 -2.3L-4 2.3ZM15.6 9L23.4 4.5L23.4 -4.5L15.6 -9L7.8 -4.5L7.8 4.5ZM15.6 4.6L19.6 2.3L19.6 -2.3L15.6 -4.6L11.6 -2.3L11.6 2.3ZM7.8 22.5L15.6 18L15.6 9L7.8 4.5L0 9L0 18ZM7.8 18.1L11.8 15.8L11.8 11.2L7.8 8.9L3.8 11.2L3.8 15.8ZM0 36L7.8 31.5L7.8 22.5L0 18L-7.8 22.5L-7.8 31.5ZM0 31.6L4 29.3L4 24.7L0 22.4L-4 24.7L-4 29.3ZM15.6 36L23.4 31.5L23.4 22.5L15.6 18L7.8 22.5L7.8 31.5ZM15.6 31.6L19.6 29.3L19.6 24.7L15.6 22.4L11.6 24.7L11.6 29.3Z' fill='none' stroke='%238fbacb' stroke-width='.8'/%3E%3C/svg%3E");
+  --fu-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23a92b1d' d='M4 3.4l19-.9 21 1 .7 19.500-.8 21.300-20 .8-20.300-1L2.900 24z'/%3E%3Cg fill='none' stroke='%23f3e4c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 7l14.700 8.500v17L24 41 9.300 32.500v-17z'/%3E%3Cpath d='M24 15l7.800 4.500v9L24 33l-7.800-4.500v-9zM24 7v8M38.700 15.500l-6.900 4M38.700 32.500l-6.900-4M24 41v-8M9.300 32.500l6.900-4M9.300 15.500l6.900 4' stroke-width='1.500'/%3E%3Cpath fill='%23f3e4c6' stroke='none' d='M24 20.500l3 3.500-3 3.500-3-3.500z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* The name on the beam takes some of its dark wood along when the page scrolls. */
+:root[data-hub-theme="fusuma"] .hub-kicker {
+  color: #f0dcb4;
+  text-shadow: 0 0 2px #17100c, 0 0 4px #17100c, 0 0 7px #17100c, 0 0 11px #17100c, 0 0 15px #17100c;
+}
+
+/* The title stands on a cloud of pale gold, so that no door frame runs through its letters. */
+:root[data-hub-theme="fusuma"] .hub-title-group::before {
+  position: absolute;
+  inset: -20px calc(17% - 26px) -26px -32px;
+  border-radius: 48px;
+  filter: blur(15px);
+}
+
+:root[data-hub-theme="fusuma"] .hub-title-group h1::after {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  margin: 0.12em 0 0 18px;
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath fill='%23b02d1e' d='M3 2.600l17-.8 17.200 1 .7 16.500-.6 17.700-17.300.9-17-.9L2.200 20z'/%3E%3Cg fill='%23f7e9cc' transform='translate(20 21)'%3E%3Cpath transform='rotate(0) translate(0 -1.500) scale(1.250)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72) translate(0 -1.500) scale(1.250)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144) translate(0 -1.500) scale(1.250)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216) translate(0 -1.500) scale(1.250)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288) translate(0 -1.500) scale(1.250)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3C/g%3E%3Ccircle cx='20' cy='21' r='2.300' fill='%23b02d1e'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(3deg);
+}
+
+@media (max-width: 1099.98px) {
+  :root[data-hub-theme="fusuma"] .hub-title-group::before {
+    position: absolute;
+    right: -12px;
+  }
+
+  :root[data-hub-theme="fusuma"] .hub-title-group h1::after {
+    content: none;
+  }
+}
+
+/* Name tag and theme button: cypress tags hung on the beam. */
+:root[data-hub-theme="fusuma"] :is(.hub-profile-widget, .hub-theme-btn) {
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, #a92b1d 0 4px, #6d1a16 4px 5px, transparent 5px),
+    repeating-linear-gradient(1.5deg, rgb(138 92 42 / 0.12) 0 1px, transparent 1px 5px, rgb(138 92 42 / 0.09) 5px 6px, transparent 6px 13px),
+    linear-gradient(180deg, #e6cb9a, #cda973);
+  box-shadow: inset 0 1px 0 rgb(255 242 207 / 0.6), inset 0 -2px 0 rgb(138 92 42 / 0.4), 0 6px 12px -4px rgb(0 0 0 / 0.7);
+}
+
+:root[data-hub-theme="fusuma"] .hub-theme-btn:hover:not(:disabled) {
+  border-color: #a92b1d;
+  background: linear-gradient(90deg, #a92b1d 0 4px, #6d1a16 4px 5px, transparent 5px), linear-gradient(180deg, #f3dcb0, #dbb983);
+}
+
+:root[data-hub-theme="fusuma"] .hub-profile-widget button {
+  border-radius: 3px;
+}
+
+:root[data-hub-theme="fusuma"] .hub-theme-btn > span:first-child {
+  border-color: transparent;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='%23b5301f' d='M8 14.500L.7 6.300a10.400 10.400 0 0 1 14.600 0z'/%3E%3Cpath stroke='%23f1cf82' stroke-width='.7' d='M8 14.500L3 4.500M8 14.500L5.800 3.500M8 14.500l2.200-11M8 14.500l5-10' /%3E%3Cpath fill='none' stroke='%23f1cf82' stroke-width='1' d='M.9 6.300a10.200 10.200 0 0 1 14.200 0'/%3E%3Ccircle cx='8' cy='14.300' r='1.100' fill='%23e9bf6a'/%3E%3C/svg%3E") center / contain no-repeat;
+  box-shadow: none;
+}
+
+:root[data-hub-theme="fusuma"] .hub-side-note {
+  border-radius: 0 2px 2px 0;
+  box-shadow: -3px 0 0 #a92b1d, 0 10px 18px -8px rgb(29 15 7 / 0.6);
+}
+
+/* Start panel and resume card: a handscroll laid open between its two rollers. */
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start) {
+  border-radius: 0;
+  box-shadow: 0 16px 22px -12px rgb(29 15 7 / 0.65), inset 0 3px 0 -1px #c9973f, inset 0 -3px 0 -1px #c9973f;
+}
+
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start)::before,
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start)::after {
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  left: -8px;
+  width: 15px;
+  border-radius: 4px;
+  content: "";
+  background:
+    linear-gradient(180deg, #d9a94f 0 3px, #6b471f 3px 5px, transparent 5px calc(100% - 5px), #6b471f calc(100% - 5px) calc(100% - 3px), #d9a94f calc(100% - 3px)),
+    linear-gradient(90deg, #120a07, #6a4433 34%, #2a1810 62%, #0a0504);
+  box-shadow: 3px 4px 7px rgb(29 15 7 / 0.5);
+}
+
+:root[data-hub-theme="fusuma"] :is(.resume-card, .hub-start)::after {
+  right: -8px;
+  left: auto;
+}
+
+:root[data-hub-theme="fusuma"] .hub-pick-btn {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px rgb(253 243 221 / 0.18), 0 4px 8px -3px rgb(29 15 7 / 0.6);
+}
+
+:root[data-hub-theme="fusuma"] .hub-pick-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #cb4432, #a92b1d);
+}
+
+/* Shelf heading and the label of the coming stories: short indigo cloths with white letters. */
+:root[data-hub-theme="fusuma"] .hub-library-head h2 {
+  color: #f7eedb;
+}
+
+:root[data-hub-theme="fusuma"] .hub-library-head::before {
+  position: absolute;
+  top: 50%;
+  left: -18px;
+  z-index: -1;
+  width: 9.1rem;
+  height: 50px;
+  content: "";
+  background: var(--fu-cloth);
+  box-shadow: 0 8px 12px -5px rgb(29 15 7 / 0.6);
+  transform: translateY(-46%);
+}
+
+:root[data-hub-theme="fusuma"] .hub-window-label {
+  border-radius: 0;
+  background: var(--fu-cloth);
+  box-shadow: 0 8px 12px -5px rgb(29 15 7 / 0.6);
+}
+
+:root[data-hub-theme="fusuma"] .hub-window-hit:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px rgb(255 226 150 / 0.4);
+}
+
+/* A story: a hanging scroll. Cord and nail above, silk round the picture and the paper, a roller below. */
+:root[data-hub-theme="fusuma"] .novel-card-wrapper::after {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  width: 190px;
+  height: 38px;
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='40' viewBox='0 0 200 40'%3E%3Cpath fill='none' stroke='%236d1a16' stroke-width='3.600' d='M34 40L100 7l66 33'/%3E%3Cpath fill='none' stroke='%23c4463a' stroke-width='1.200' stroke-dasharray='3 2.200' d='M34 39L100 6l66 33'/%3E%3Ccircle cx='100' cy='7' r='4.200' fill='%23e2b659' stroke='%236b4715'/%3E%3Ccircle cx='100' cy='6' r='1.300' fill='%23fff1c4'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 2px rgb(29 15 7 / 0.4));
+  pointer-events: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper::before {
+  position: absolute;
+  top: calc(100% - 5px);
+  right: -13px;
+  left: -13px;
+  z-index: 1;
+  height: 17px;
+  border-radius: 4px;
+  content: "";
+  background:
+    linear-gradient(90deg, transparent 11px, #d9a94f 11px 14px, transparent 14px calc(100% - 14px), #d9a94f calc(100% - 14px) calc(100% - 11px), transparent 0) 0 1px / 100% 15px no-repeat,
+    linear-gradient(180deg, #3b2a22, #120b08 38%, #1c120d 62%, #070403) center / calc(100% - 22px) 15px no-repeat,
+    linear-gradient(180deg, #f6ead0, #cdb488 45%, #8d6f45);
+  box-shadow: 0 12px 14px -6px rgb(29 15 7 / 0.6);
+  pointer-events: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card {
+  --card-accent-ink: color-mix(in oklch, var(--novel-accent) 8%, #7a2315);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 24px 9px 15px;
+  content: "";
+  background:
+    linear-gradient(180deg, #4a3226, #160d09) top / 100% 6px no-repeat,
+    linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 5% 95%, rgb(0 0 0 / 0.25)),
+    var(--fu-silk);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* The gold thread inside the silk takes the light of the lamps. */
+:root[data-hub-theme="fusuma"] .novel-card::after {
+  position: absolute;
+  inset: 24px 9px 15px;
+  z-index: 2;
+  border: 2px solid;
+  border-image: linear-gradient(160deg, #f3d88f, #b07f2f 40%, #e6bd67 70%, #8a5f20) 1;
+  content: "";
+  background: linear-gradient(100deg, #b07f2f, #f3d88f 45%, #b98a35) 0 calc(var(--hub-media-h) - 26px) / 100% 6px no-repeat;
+  box-shadow: inset 0 2px 5px rgb(29 15 7 / 0.4);
+  filter: brightness(calc(1 + 0.2 * var(--w-glow)));
+  pointer-events: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-body {
+  background: var(--fu-fleck) right 11px bottom 17px / 240px 152px no-repeat, var(--fu-paper);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-media img {
+  filter: sepia(0.08) saturate(0.95);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-footer {
+  color: color-mix(in oklch, var(--novel-accent) 8%, #7a2315);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card.is-disabled .novel-card-title {
+  color: #22150c;
+}
+
+/* The story's crest, pressed on the paper; a story read to its end carries a stamp instead. */
+:root[data-hub-theme="fusuma"] .novel-card-body::before {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  width: 46px;
+  height: 46px;
+  content: "";
+  background: var(--fu-crest) center / contain no-repeat;
+  opacity: 0.94;
+  transform: rotate(-2deg);
+}
+
+/* In narrow cards it leaves the line of the title free. */
+@media (max-width: 1319.98px) {
+  :root[data-hub-theme="fusuma"] .novel-card-body::before {
+    position: absolute;
+    top: 13px;
+    right: 17px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper[data-card-finished] .novel-card-body::before {
+  position: absolute;
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  border: 2px solid #a92b1d;
+  border-radius: 3px;
+  content: "อ่านจบแล้ว" / "";
+  background: rgb(169 43 29 / 0.08);
+  color: #932315;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  transform: rotate(-5deg);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-wrapper[data-chosen] .novel-card-body::after {
+  position: absolute;
+  top: -48px;
+  right: 24px;
+  z-index: 3;
+  padding: 7px 12px 9px;
+  content: "ลองเรื่องนี้" / "";
+  background: var(--fu-cloth);
+  color: #f7eedb;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Not open yet: a reed blind let down over the picture, tied with two red cords. */
+:root[data-hub-theme="fusuma"] .novel-card.is-upcoming .novel-card-media::before {
+  position: absolute;
+  inset: 0 0 50%;
+  z-index: 1;
+  content: "";
+  background:
+    linear-gradient(90deg, transparent calc(24% - 5px), #a92b1d 0, #7f1c11 24%, transparent 0 76%, #a92b1d 0, #7f1c11 calc(76% + 5px), transparent 0),
+    linear-gradient(180deg, transparent calc(100% - 12px), #6b471f calc(100% - 12px) calc(100% - 10px), #c79a55 0 calc(100% - 3px), #4a2f14 0),
+    repeating-linear-gradient(180deg, rgb(211 174 108 / 0.88) 0 3px, rgb(138 98 44 / 0.88) 3px 4px, rgb(42 26 12 / 0.3) 4px 6px);
+  box-shadow: 0 10px 14px -4px rgb(0 0 0 / 0.6);
+}
+
+:root[data-hub-theme="fusuma"] .novel-card .upcoming-seal {
+  z-index: 3;
+  font-size: 0;
+  letter-spacing: 0;
+  text-shadow: none;
+  text-transform: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card .upcoming-seal::before {
+  width: auto;
+  height: auto;
+  border-radius: 1px;
+  content: var(--card-seal-text) / "";
+  background: #a92b1d;
+  box-shadow: 0 0 0 6px #a92b1d, 0 0 0 7px rgb(253 243 221 / 0.35), 0 7px 12px 5px rgb(0 0 0 / 0.5);
+  font-size: 0.86rem;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card .upcoming-seal::after {
+  content: none;
+}
+
+/* Locked: closed paper windows. */
+:root[data-hub-theme="fusuma"] .novel-card.is-disabled .novel-card-media::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+  background:
+    linear-gradient(#17100c, #17100c) center / 5px 100% no-repeat,
+    repeating-linear-gradient(90deg, #4a321d 0 2px, transparent 2px 58px),
+    repeating-linear-gradient(180deg, #4a321d 0 2px, transparent 2px 48px),
+    linear-gradient(180deg, rgb(241 227 196 / 0.85), rgb(220 199 155 / 0.85));
+}
+
+/* How far the reader is: a red cord along the lower edge of the picture. */
+:root[data-hub-theme="fusuma"] .novel-card-progress {
+  z-index: 3;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-progress span {
+  background: repeating-linear-gradient(115deg, #c4463a 0 4px, #7f1c11 4px 6px);
+  box-shadow: none;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-continue {
+  --card-continue-bg: var(--fu-seal);
+  --card-continue-border: #6f170d;
+
+  border-radius: 3px;
+  box-shadow: 0 4px 8px -3px rgb(29 15 7 / 0.6);
+  color: #fdf3dd;
+}
+
+:root[data-hub-theme="fusuma"] .novel-card-continue:is(:hover, :focus-visible) {
+  border-color: #6f170d;
+  background: #c23b2a;
+}
+
+/* Small company: fallen petals on a scroll's upper edge, and a folded crane that shows the way. */
+:root[data-hub-theme="fusuma"] .hub-perch {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18' viewBox='0 0 28 18'%3E%3Cpath fill='%23f7c8cf' stroke='%23cf7f90' stroke-width='.4' transform='translate(8 16) rotate(62)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath fill='%23fbe3e4' stroke='%23cf7f90' stroke-width='.4' transform='translate(17 17) rotate(-70)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath fill='%23f3b3be' stroke='%23cf7f90' stroke-width='.4' transform='translate(22 17) rotate(38) scale(.8)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3C/svg%3E") center bottom / 28px 18px no-repeat;
+}
+
+:root[data-hub-theme="fusuma"] .hub-guide-body {
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath fill='%23f8f1e4' d='M18 19L3 6l10 17z'/%3E%3Cpath fill='%23c8372a' d='M18 19L33 5 23 23z'/%3E%3Cpath fill='%23e8dcc4' d='M13 23l5-4 5 4-5 9z'/%3E%3Cpath fill='%23d8c6a4' d='M18 19l5 4-5 9z'/%3E%3Cpath fill='%23fdf8ee' d='M13 23L4 29.500l1-5.500 6-3z'/%3E%3Cpath fill='%23a92b1d' d='M4 29.500L1 28l4-4z'/%3E%3Cpath fill='%23e3d4b6' d='M23 23l11-3-9 7z'/%3E%3Cpath stroke='%238a6a42' stroke-width='.5' fill='none' d='M18 19v13M18 19L3 6M18 19L33 5'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 4px 3px rgb(29 15 7 / 0.45));
+}
+
+/* Footer: the boards of the veranda, with light words on them. */
+:root[data-hub-theme="fusuma"] .hub-footer {
+  --hub-ink: #fbf0d8;
+  --hub-muted: #f3e6cc;
+  --hub-faint: #dccaa6;
+  --hub-line-strong: #d9a94f;
+}
+
+:root[data-hub-theme="fusuma"] .hub-footer-row {
+  border-top-color: transparent;
+}
+
+:root[data-hub-theme="fusuma"] .hub-footer-row::before {
+  position: absolute;
+  inset: -74px -100vw -28px;
+  background:
+    linear-gradient(180deg, rgb(217 169 79 / 0.55) 0 2px, rgb(0 0 0 / 0.5) 2px 7px, transparent 7px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 190px),
+    repeating-linear-gradient(1deg, rgb(255 255 255 / 0.024) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #4a2c1c, #25140c);
+}
+
+:root[data-hub-theme="fusuma"] .hub-footer-picker {
+  border-radius: 3px;
+}
+
+/* A draught through the rooms: the gold thread flashes up. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-hub-theme="fusuma"][data-hub-motion="full"] .novel-card-wrapper[data-w-beat="a"] .novel-card::after {
+    animation: fu-gust-a 1.1s ease-in-out;
+  }
+
+  :root[data-hub-theme="fusuma"][data-hub-motion="full"] .novel-card-wrapper[data-w-beat="b"] .novel-card::after {
+    animation: fu-gust-b 1.1s ease-in-out;
+  }
+}
+
+@keyframes fu-gust-a {
+  40% {
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes fu-gust-b {
+  40% {
+    filter: brightness(1.6);
+  }
+}
+
+.hub-theme-swatch[data-swatch="fusuma"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='48' viewBox='0 0 72 48'%3E%3Cpath fill='%23b98a35' d='M0 0h72v48H0z'/%3E%3Cpath fill='%23d2a64e' d='M0 12h30v7H0zM40 22h32v6H40z'/%3E%3Cpath fill='%2317233f' d='M0 36q14-9 30-2t42-3v17H0z'/%3E%3Cpath fill='none' stroke='%23dcb35c' stroke-width='1' d='M0 40q14-8 30-2t42-3M0 44q14-8 30-2t42-3'/%3E%3Cpath stroke='%2317100c' stroke-width='2' d='M18 0v48M36 0v48M54 0v48'/%3E%3Cg transform='translate(60 7) scale(0.62)' fill='%23fbdfe0'%3E%3Cpath transform='rotate(0)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Ccircle r='1.500' fill='%23c4566f'/%3E%3C/g%3E%3Cg transform='translate(68 14) scale(0.6)' fill='%23f3b9c3'%3E%3Cpath transform='rotate(0)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Ccircle r='1.500' fill='%23c4566f'/%3E%3C/g%3E%3Cg transform='translate(52 5) scale(0.5)' fill='%23f7ccd3'%3E%3Cpath transform='rotate(0)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Ccircle r='1.500' fill='%23c4566f'/%3E%3C/g%3E%3Cg transform='translate(66 24) scale(0.5)' fill='%23fbdfe0'%3E%3Cpath transform='rotate(0)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Ccircle r='1.500' fill='%23c4566f'/%3E%3C/g%3E%3Cg transform='translate(6 7) scale(0.55)' fill='%23fbdfe0'%3E%3Cpath transform='rotate(0)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Ccircle r='1.500' fill='%23c4566f'/%3E%3C/g%3E%3Cg transform='translate(3 16) scale(0.5)' fill='%23f3b9c3'%3E%3Cpath transform='rotate(0)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(72)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(144)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(216)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Cpath transform='rotate(288)' d='M0 0C-5-3-5-9-1.300-10L0-8.700 1.300-10C5-9 5-3 0 0z'/%3E%3Ccircle r='1.500' fill='%23c4566f'/%3E%3C/g%3E%3C/svg%3E") center / 72px 48px no-repeat;
+}

@@ -192,7 +192,7 @@ pnpm exec tsx --test src/scripts/tsukinomi/*.test.ts   # Tsukinomi contract suit
 - แผนสร้าง Lodge: [`docs/lodge/codex_handoff.md`](docs/lodge/codex_handoff.md)
 - แผนสร้าง Tsukinomi: [`docs/tsukinomi/codex_tsukinomi_handoff.md`](docs/tsukinomi/codex_tsukinomi_handoff.md)
 - ทะเบียน asset ทั้งหมด (ภาพ/เสียง/ลิขสิทธิ์): [`assets-manifest.md`](assets-manifest.md)
-- สคริปต์วาดภาพฉากหลังของหน้าโฮม และร่างธีมที่ยังไม่ขึ้นเว็บ: [`art-src/hub/`](art-src/hub/README.md)
+- สคริปต์วาดภาพฉากหลังของหน้าโฮม: [`art-src/hub/`](art-src/hub/README.md)
 - คลังพรอมปต์ภาพ Lodge: [`public/assets/lodge/prompts/hvitveldt-image-prompts.md`](public/assets/lodge/prompts/hvitveldt-image-prompts.md)
 
 ---

@@ -229,6 +229,7 @@ body.hub-page {
 #constellation-bg-container,
 #mothlight-bg-container,
 #firefly-bg-container,
+#fusuma-bg-container,
 #xmas-bg-container {
   display: none;
 }
@@ -238,6 +239,7 @@ body.hub-page {
 :root[data-hub-theme="constellation"] #constellation-bg-container,
 :root[data-hub-theme="mothlight"] #mothlight-bg-container,
 :root[data-hub-theme="firefly"] #firefly-bg-container,
+:root[data-hub-theme="fusuma"] #fusuma-bg-container,
 :root[data-hub-theme="xmas"] #xmas-bg-container,
 :root:not([data-hub-theme]) #pages-stars-bg-container {
   display: block;
@@ -252,6 +254,7 @@ body.hub-page {
 :root[data-hub-theme="constellation"] [data-theme-only="constellation"],
 :root[data-hub-theme="mothlight"] [data-theme-only="mothlight"],
 :root[data-hub-theme="firefly"] [data-theme-only="firefly"],
+:root[data-hub-theme="fusuma"] [data-theme-only="fusuma"],
 :root[data-hub-theme="xmas"] [data-theme-only="xmas"],
 :root:not([data-hub-theme]) [data-theme-only="pages-stars"] {
   display: revert;
@@ -465,6 +468,7 @@ body.hub-page {
   :root[data-hub-theme="constellation"] .hub-theme-btn-place > [data-theme-only="constellation"],
   :root[data-hub-theme="mothlight"] .hub-theme-btn-place > [data-theme-only="mothlight"],
   :root[data-hub-theme="firefly"] .hub-theme-btn-place > [data-theme-only="firefly"],
+  :root[data-hub-theme="fusuma"] .hub-theme-btn-place > [data-theme-only="fusuma"],
   :root[data-hub-theme="xmas"] .hub-theme-btn-place > [data-theme-only="xmas"],
   :root:not([data-hub-theme]) .hub-theme-btn-place > [data-theme-only="pages-stars"] {
     visibility: visible;
@@ -1924,6 +1928,16 @@ body.hub-page {
 
   :root[data-hub-switch="firefly"]:not([data-hub-wipe="off"])::view-transition-new(root) {
     mask-image: linear-gradient(to right, #000 calc(var(--hub-wipe) * 125% - 14%), transparent calc(var(--hub-wipe) * 125%));
+  }
+
+  /* Two sliding doors that open from the middle. */
+  :root[data-hub-switch="fusuma"]:not([data-hub-wipe="off"])::view-transition-new(root) {
+    mask-image: linear-gradient(
+      to right,
+      transparent calc(50% - var(--hub-wipe) * 52%),
+      #000 calc(50.5% - var(--hub-wipe) * 52%) calc(49.5% + var(--hub-wipe) * 52%),
+      transparent calc(50% + var(--hub-wipe) * 52%)
+    );
   }
 
   :root[data-hub-switch="xmas"]:not([data-hub-wipe="off"])::view-transition-new(root) {

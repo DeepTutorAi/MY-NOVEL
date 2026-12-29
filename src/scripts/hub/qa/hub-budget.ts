@@ -28,11 +28,15 @@ const KB = 1024;
 // Raised to 15 on 2026-11-25 for world-core (night clock, daily weather, event director), which all five scenes share.
 // chromeKb 10.25 (was 10) since 2026-12-22: the canal shares the page model and the bus, which splits them into chunks of their own.
 // chromeKb 10.5 and bridgeKb 1.65 (was 1.4) since 2026-12-25: the season gate, which both of them ask which theme is open.
-// seasonCssKb 6.5: a seasonal theme may redraw the whole interface; the December town keeps its pixel drawings in the sheet.
-const LIMITS = { sceneKb: 30, liveKb: 45, sharedKb: 15, chromeKb: 10.5, bridgeKb: 1.65, themeCssKb: 5, seasonCssKb: 6.5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
-/** Drawn scene module per theme; the December town has only its live one. */
+// chromeKb 10.6 since 2026-12-30: the row of the seventh theme and its place in the rotation.
+// skinCssKb 7.5: two themes redraw the whole interface and keep the drawings in their sheets (OWN_SKIN).
+const LIMITS = { sceneKb: 30, liveKb: 45, sharedKb: 15, chromeKb: 10.6, bridgeKb: 1.65, themeCssKb: 5, skinCssKb: 7.5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
+/** The December town in pixels, the painted rooms with their scrolls, silks and crests; both on the author's order. */
+const OWN_SKIN: ReadonlySet<HubThemeKey> = new Set(["xmas", "fusuma"]);
+/** Drawn scene module per theme; the December town and the painted rooms have only their live one. */
 const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
   xmas: [],
+  fusuma: [],
   "pages-stars": ["library-scene"],
   skyglass: ["skyglass-scene"],
   constellation: ["lightfall-scene"],
@@ -42,6 +46,7 @@ const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
 /** Chunks of each theme's live scene: the module itself, then what it starts as a worker. */
 const LIVE_MODULES: Record<HubThemeKey, readonly [string, ...string[]]> = {
   xmas: ["town-voyage"],
+  fusuma: ["fusuma-voyage"],
   "pages-stars": ["library-voyage"],
   skyglass: ["skyglass-voyage"],
   constellation: ["constellation-voyage", "silk-worker"],
@@ -198,7 +203,7 @@ async function main(): Promise<number> {
     const path = `src/styles/_shared/hub-themes/${row.key}.css`;
     if (!existsSync(path)) return { key: row.key, path, gzipKb: null as number | null, target: null as boolean | null };
     const size = kb(gz(minifyCss(readFileSync(path, "utf8"))));
-    const limit = row.season ? LIMITS.seasonCssKb : LIMITS.themeCssKb;
+    const limit = OWN_SKIN.has(row.key) ? LIMITS.skinCssKb : LIMITS.themeCssKb;
     if (size > limit) failures.push(`${row.key}.css ${size} KB > ${limit} KB`);
     return { key: row.key, path, gzipKb: size, target: size <= LIMITS.themeCssTargetKb };
   });

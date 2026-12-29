@@ -126,6 +126,8 @@ describe("contrast arithmetic", () => {
 
 interface Envs {
   page: Map<string, string>;
+  /** The footer may stand on a ground of its own and then brings its own inks. */
+  footer: Map<string, string>;
   card: (accent: string) => Map<string, string>;
 }
 
@@ -151,6 +153,7 @@ function themeEnvs(key: HubThemeKey, base: Node[], theme: Node[], when = ""): En
   ]);
   return {
     page,
+    footer: new Map([...page, ...collectTokens(theme, [`${p} .hub-footer`])]),
     card: (accent) => new Map([...page, ...baseCard, ...themeCard, ["--novel-accent", accent]]),
   };
 }
@@ -179,21 +182,21 @@ function evaluateTheme(envs: Envs, bd: ThemeBackdrops): Finding[] {
   const heroBackdrops = bd.hero.map((c) => parseColor(c));
   const footerBackdrops = bd.footer.map((c) => parseColor(c));
 
-  const surfaces: { name: string; colour: Rgba }[] = [];
+  const surfaces: { name: string; colour: Rgba; env?: Vars }[] = [];
   for (const [i, backdrop] of pageBackdrops.entries()) {
     surfaces.push({ name: `--card-body-bg over ${bd.page[i]}`, colour: opaque(col("--card-body-bg"), backdrop) });
     surfaces.push({ name: `--hub-panel over ${bd.page[i]}`, colour: opaque(col("--hub-panel"), backdrop) });
   }
-  const pool = parseColor("rgb(var(--footer-pool) / var(--footer-pool-a))", envs.page);
+  const pool = parseColor("rgb(var(--footer-pool) / var(--footer-pool-a))", envs.footer);
   for (const [i, backdrop] of footerBackdrops.entries()) {
-    surfaces.push({ name: `footer pool over ${bd.footer[i]}`, colour: flatten(backdrop, pool) });
+    surfaces.push({ name: `footer pool over ${bd.footer[i]}`, colour: flatten(backdrop, pool), env: envs.footer });
   }
   for (const surface of surfaces) {
     for (const ink of ["--hub-ink", "--hub-muted", "--hub-faint"]) {
-      check(`${ink} on ${surface.name}`, text(col(ink), surface.colour), 4.5, toHex(surface.colour));
+      check(`${ink} on ${surface.name}`, text(col(ink, surface.env), surface.colour), 4.5, toHex(surface.colour));
     }
     if (surface.name.startsWith("--card-body-bg")) check(`--hub-ink on ${surface.name}`, text(col("--hub-ink"), surface.colour), 7, "ink on the card body");
-    if (surface.name.startsWith("footer pool")) check(`--footer-ink on ${surface.name}`, text(col("--footer-ink"), surface.colour), 4.5, "footer text");
+    if (surface.name.startsWith("footer pool")) check(`--footer-ink on ${surface.name}`, text(col("--footer-ink", surface.env), surface.colour), 4.5, "footer text");
   }
 
   // Hero: backdrop, pool inner stop, then the haze plate where the theme has one.

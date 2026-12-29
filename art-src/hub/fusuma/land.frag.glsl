@@ -1,5 +1,5 @@
 #version 300 es
-// The open country behind the last doors, painted once: Fuji before sunrise over a sea of cloud.
+// The open country behind the last doors, painted once by land.mjs: Fuji before sunrise over a sea of cloud.
 precision highp float; uniform vec2 uSize; out vec4 o; const float uTime = 0.;
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
@@ -20,4 +20,10 @@ vec3 outside(vec3 rd) {
   return c;
 }
 
-void main() { vec2 p = gl_FragCoord.xy / uSize; o = vec4(outside(vec3((p.x - .5) * 2.2, p.y * 1.1 - .36, 1.)), 1.); }
+const float RANGE = 1.8; // the brightest light the picture can hold
+void main() {
+  vec2 p = gl_FragCoord.xy / uSize;
+  vec3 c = pow(clamp(outside(vec3((p.x - .5) * 2.2, p.y * 1.1 - .36, 1.)) / RANGE, 0., 1.), vec3(1. / 2.2));
+  float grain = h1(gl_FragCoord.xy) + h1(gl_FragCoord.xy + 71.7) - 1.;
+  o = vec4(c + grain / 255., 1.);
+}

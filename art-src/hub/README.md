@@ -1,7 +1,7 @@
 # Source of the hub's live backgrounds
 
-The scripts that make the pictures in `public/assets/hub/voyage/`, and the draft of a theme that is not in the site. The site and its
-build use nothing from here. Every picture is computed: no photographs, no downloaded material.
+The scripts that make the pictures in `public/assets/hub/voyage/` and two themes' style sheets. The site and its build use nothing
+from here. Every picture is computed: no photographs, no downloaded material.
 
 | Folder | What it makes | Needs |
 |---|---|---|
@@ -11,7 +11,7 @@ build use nothing from here. Every picture is computed: no photographs, no downl
 | `skyglass/` | clouds, buildings and trees around the glass lift | Blender, with `canal/kit.py` |
 | `mothlight/` | the moonlit garden, the moth's wings, the moon | Python, Blender |
 | `xmas/` | the December town, and the theme's style sheet | Python; the people and two places also Blender, with `library/lib.py` |
-| `fusuma/` | draft: four rooms of painted gold doors, not in the site | Python, Chrome |
+| `fusuma/` | the painted rooms, and the theme's style sheet | Python, Chrome |
 
 How the scenes use these pictures is in `src/plan/hub/voyage-spec.md`. How to draw a new place of the town is in
 [`xmas/PLACES.md`](xmas/PLACES.md).
@@ -92,14 +92,16 @@ See [`xmas/PLACES.md`](xmas/PLACES.md). In short:
 
 ### fusuma
 
-    python skin.py                                       the interface, as fusuma.css
-    node paint.mjs                                       the painted walls, in tex/
-    node view.mjs a                                      pictures at the top, the middle and the end of the page, in shots/
-    node film.mjs a                                      a film of one scroll through the page
+    python skin.py                                       the interface: skin.css with the drawings of skin.py, into src/styles
+    node paint.mjs                                       the painted walls, in tex/; `node paint.mjs winter` only those of one room
+    node land.mjs                                        the mountain before sunrise, in pack/
+    python pack.py && node avif.cjs                      the walls at the size the site shows them; both take the name of a season
+    node look.mjs                                        all rooms on one sheet with the site's own engine, shots/rooms.jpg
+    node look.mjs 9.5                                    one place on the way, 0 to 16.65 metres, optionally with width, height and ratio
+    node look.mjs stills                                 the still pictures for phones, paused pages and the first moment
 
-`view.mjs` and `film.mjs` lay the draft over the built site, so run `pnpm build` first. Still to do before it could become a theme: the room
-shader takes about seven seconds to compile, the walls are large PNG files, and the phone picture, the picture for reduced motion, the
-answers to the mouse and the theme's own key in the picker are missing.
+A change of the engine, the walls or the light needs new still pictures. The gold itself, its clouds and the stream are computed in
+`src/scripts/hub/voyage/shaders/rooms/`. A new novel needs a silk (`SILK`) and a crest (`CREST`) in `skin.py`.
 
 ## First pictures
 

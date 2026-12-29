@@ -7,6 +7,7 @@
 import type { HubThemeKey } from "../world/types";
 import * as constellation from "./themes/constellation";
 import * as firefly from "./themes/firefly";
+import * as fusuma from "./themes/fusuma";
 import * as mothlight from "./themes/mothlight";
 import * as pagesStars from "./themes/pages-stars";
 import * as skyglass from "./themes/skyglass";
@@ -33,6 +34,7 @@ export interface MechanicRow {
 /** Rows as each theme's own file declares them. */
 export const MECHANICS_BY_THEME: Readonly<Record<HubThemeKey, readonly MechanicRow[]>> = {
   xmas: xmas.mechanics,
+  fusuma: fusuma.mechanics,
   "pages-stars": pagesStars.mechanics,
   skyglass: skyglass.mechanics,
   constellation: constellation.mechanics,

@@ -1,6 +1,6 @@
 // Hub theme contract (spec 5.2 as amended by 8.3 items 5 and 7 and 8.4 item 30).
 // The phase-A subset runs by default. The phase-B blocks run when HUB_PHASE=B is
-// set or when all six theme CSS files exist. File hashes are not pinned here:
+// set or when all theme CSS files exist. File hashes are not pinned here:
 // src/scripts/hub/qa/verify-untouched.ts checks them during integration.
 
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ const componentPath = (key: HubThemeKey) =>
   `src/components/_shared/${key.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join("")}Background.astro`;
 
 const PHASE_B = process.env.HUB_PHASE === "B" || HUB_THEMES.every((row) => existsSync(abs(themeCssPath(row.key))));
-const phaseB = PHASE_B ? false : "phase B: runs with HUB_PHASE=B or once all six theme CSS files exist";
+const phaseB = PHASE_B ? false : "phase B: runs with HUB_PHASE=B or once all theme CSS files exist";
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -72,10 +72,10 @@ const TWO_VERSIONS = "src/scripts/hub/voyage/two-versions.ts";
 const usesTwoVersions = (source: string) => /import \{ bindScene \} from "[^"]*voyage\/two-versions"/.test(source);
 
 describe("hub theme contract: registry (phase A)", () => {
-  it("lists the six themes once each, in picker order, with their containers", () => {
+  it("lists the seven themes once each, in picker order, with their containers", () => {
     assert.deepEqual(
       HUB_THEMES.map((row) => row.key),
-      ["xmas", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
+      ["xmas", "fusuma", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
     );
     for (const row of HUB_THEMES) assert.equal(row.container, `${row.key}-bg-container`);
   });
@@ -228,7 +228,9 @@ describe("hub theme contract: lazy loading (phase B)", { skip: phaseB }, () => {
       assert.ok(source.includes(`styles/_shared/hub-themes/${row.key}.css`), `${row.key}: theme CSS import`);
       if (usesTwoVersions(source)) {
         assert.match(source, /live: \(\) => import\(/, `${row.key}: the live scene loads on demand`);
-        if (!row.season) assert.match(source, /drawn: \(\) => import\(/, `${row.key}: the drawn scene loads on demand`);
+        // The picker offers two versions exactly where there are two scenes.
+        if (HUB_THEME_COPY.find((copy) => copy.key === row.key)?.hasV2) assert.match(source, /drawn: \(\) => import\(/, `${row.key}: the drawn scene loads on demand`);
+        else assert.match(source, /poster: true/, `${row.key}: without a drawn scene a picture stands in for the live one`);
         continue;
       }
       const lf = lowerFirst(row.bind);
@@ -283,6 +285,27 @@ describe("hub theme contract: mechanics (phase B)", { skip: phaseB }, () => {
       ),
       [],
     );
+  });
+});
+
+describe("hub theme contract: the painted rooms (phase A)", () => {
+  const component = read(componentPath("fusuma"));
+
+  it("are a lasting theme with only a live scene, over pictures of the same rooms", () => {
+    const copy = HUB_THEME_COPY.find((row) => row.key === "fusuma");
+    assert.ok(copy && !copy.hasV2 && !copy.seasonal);
+    assert.doesNotMatch(component, /drawn:/);
+    assert.match(component, /<div data-rooms-still><\/div>/);
+    const art = "public/assets/hub/voyage/fusuma";
+    for (const kind of ["wide", "tall"]) {
+      assert.ok(component.includes(`/assets/hub/voyage/fusuma/still-${kind}-0.avif`), `the first ${kind} picture is in the style sheet`);
+      for (let i = 0; i < 5; i += 1) assert.ok(existsSync(abs(`${art}/still-${kind}-${i}.avif`)), `still-${kind}-${i}.avif`);
+    }
+  });
+
+  it("have every picture the scene asks for", () => {
+    const names = ["spring", "summer", "autumn", "winter"].flatMap((season) => ["left", "end", "right", "rise"].map((part) => `${season}-${part}`));
+    for (const name of [...names, "pieces", "fuji"]) assert.ok(existsSync(abs(`public/assets/hub/voyage/fusuma/${name}.avif`)), `${name}.avif`);
   });
 });
 

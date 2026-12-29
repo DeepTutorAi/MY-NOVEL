@@ -1,4 +1,5 @@
-// node paint.mjs [wall names or prefixes...]: paints the walls into tex/ (colour and height) and a contact sheet over gold.
+// node paint.mjs [wall names or prefixes...]: paints the walls into tex/ (colour and height), and with them always the loose pieces
+// of the air as tex/atlas.png. `node paint.mjs none` paints only those.
 import { createRequire } from "node:module"; import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url)); const require = createRequire(path.join(here, "../../../package.json")); const puppeteer = require("puppeteer").default ?? require("puppeteer");
 mkdirSync(path.join(here, "tex"), { recursive: true });

@@ -27,6 +27,7 @@ import { FIXTURE_SIZES, hubUrl, launch, openCell, parseArgs, parseSize, parseSiz
 import { canalFlow, hallFlow, versionFlow } from "./canal-e2e";
 import { silkFlow } from "./constellation-e2e";
 import { gardenFlow } from "./mothlight-e2e";
+import { roomsFlow } from "./rooms-e2e";
 import { skyglassFlow } from "./skyglass-e2e";
 
 const REPORT = ".qa/hub-e2e-report.json";
@@ -44,6 +45,7 @@ const NAME_ERROR_TH = "โปรดระบุชื่อก่อนบัน
 /** The unit that owns each theme's scene and skin (phase B). */
 const UNIT: Record<HubThemeKey, string> = {
   xmas: "December town",
+  fusuma: "painted rooms",
   "pages-stars": "U2 library",
   skyglass: "U3 skyglass",
   constellation: "U4 constellation",
@@ -58,7 +60,11 @@ const LIVE_FLOW: Partial<Record<HubThemeKey, { name: string; run: (browser: Brow
   constellation: { name: "the live silk", run: silkFlow },
   mothlight: { name: "the live garden", run: gardenFlow },
   firefly: { name: "the canal", run: canalFlow },
+  fusuma: { name: "the live rooms", run: roomsFlow },
 };
+/** Themes with nothing but a live scene. Their still form is a picture without windows to play in, so what is asked of
+    the drawn scenes below does not apply to them; their own flow looks at the pictures. */
+const LIVE_ONLY: ReadonlySet<HubThemeKey> = new Set(["fusuma"]);
 
 const USAGE = `usage: tsx src/scripts/hub/qa/hub-e2e.ts <baseUrl> [options]
   --themes a,b     themes to run (default: every theme whose container is in the page)
@@ -420,10 +426,14 @@ async function pixelProbe(page: Page): Promise<{ part: string; ratio: number; de
       const color = sel.endsWith("h1") ? cs.getPropertyValue("--hub-title-solid").trim() || cs.color : cs.color;
       el.setAttribute("data-qa-hide", sel.endsWith("h1") ? "fill" : "");
       const r = el.getBoundingClientRect();
+      // Only what lies behind letters counts: a box may be wider than its text and end in an ornament.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
       // Screenshot clips are in document coordinates: the visible part of the box, shifted by the scroll.
-      const x = Math.max(0, r.left);
+      const x = Math.max(0, r.left, text.left);
       const y = Math.max(0, r.top);
-      return { color, x: x + scrollX, y: y + scrollY, w: Math.min(r.right, innerWidth) - x, h: Math.min(r.bottom, innerHeight) - y };
+      return { color, x: x + scrollX, y: y + scrollY, w: Math.min(r.right, text.right, innerWidth) - x, h: Math.min(r.bottom, innerHeight) - y };
     }, selector);
     if (!info || info.w < 2 || info.h < 2) {
       await page.evaluate((sel: string) => document.querySelector(sel)?.removeAttribute("data-qa-hide"), selector);
@@ -593,6 +603,7 @@ async function stillFlow(page: Page, rec: Recorder, theme: HubThemeKey, mode: "r
     return { state: el.dataset.hubGuide ?? null, visible: getComputedStyle(el).visibility === "visible", animations: el.getAnimations().length };
   });
   rec.expect("guide placed and not animating", !!guide && guide.state === "rest" && guide.visible && guide.animations === 0, JSON.stringify(guide));
+  if (LIVE_ONLY.has(theme)) return;
   if (!kit) {
     rec.waiting("window canvases drawn in the still", `the ${theme} scene on the kit (${UNIT[theme]})`);
     rec.waiting("hit buttons: Enter and arrows emit hub:stage and change the still", `the ${theme} scene on the kit (${UNIT[theme]})`);
@@ -1086,11 +1097,21 @@ async function wipeFlow(browser: Browser, target: HubTarget, rec: Recorder, them
         rec.expect(`switch away to ${away} applies`, await poll(async () => (await themeNow(page)) === away, 2500), `theme ${await themeNow(page)}`);
       }
     }
-    for (const key of order) {
+    const switchTo = async (key: string) => {
       await sleep(1100);
       await page.evaluate(WIPE_SAMPLER);
       await pickTheme(page, key);
-      const result = (await page.evaluate(() => (window as unknown as { __qaWipe: Promise<unknown> }).__qaWipe)) as WipeResult;
+      return (await page.evaluate(() => (window as unknown as { __qaWipe: Promise<unknown> }).__qaWipe)) as WipeResult;
+    };
+    const middle = (result: WipeResult) => result.samples.map((s) => Number.parseFloat(s.wipe)).filter((v) => v > 0.02 && v < 0.98);
+    for (const key of order) {
+      const before = await themeNow(page);
+      let result = await switchTo(key);
+      // A browser that paints a theme for the first time can be busy for longer than the wipe lasts; then the next switch counts.
+      if (result.switch === key && !result.off && middle(result).length === 0 && before) {
+        await switchTo(before);
+        result = await switchTo(key);
+      }
       const applied = await poll(async () => (await themeNow(page)) === key, 1500);
       rec.expect(`switch to ${key} applies`, applied, `theme ${await themeNow(page)}`);
       if (result.switch !== key) {
@@ -1098,7 +1119,7 @@ async function wipeFlow(browser: Browser, target: HubTarget, rec: Recorder, them
         continue;
       }
       const wipeAnim = result.samples.some((s) => s.anims.some((a) => a.name === "hub-wipe" && a.pseudo === "::view-transition-new(root)"));
-      const mid = result.samples.map((s) => Number.parseFloat(s.wipe)).filter((v) => v > 0.02 && v < 0.98);
+      const mid = middle(result);
       const masked = result.samples.some((s) => s.mask.includes("gradient"));
       if (result.off) {
         const fade = result.samples.some((s) => s.anims.some((a) => a.name.includes("view-transition-fade")));
@@ -1974,9 +1995,9 @@ async function main(): Promise<number> {
       for (const theme of target.legacy ? [] : ran) {
         const live = LIVE_FLOW[theme];
         if (live) await runFlow(`${theme}: ${live.name}`, (rec) => live.run(browser, target, rec));
-        await runFlow(`${theme}: v1 or v2`, (rec) => versionFlow(browser, target, rec, theme));
+        if (!LIVE_ONLY.has(theme)) await runFlow(`${theme}: v1 or v2`, (rec) => versionFlow(browser, target, rec, theme));
       }
-      const kit = await findKitThemes(browser, target, ran);
+      const kit = await findKitThemes(browser, target, ran.filter((theme) => !LIVE_ONLY.has(theme)));
       console.log(`kit themes: [${kit.join(", ")}]`);
       await runFlow("soft navigation hub → Lodge → hub → Tsukinomi → hub", async (rec) => {
         const cell = await openCell(browser, parseSize("1440x900"));
@@ -2004,7 +2025,7 @@ async function main(): Promise<number> {
         for (const theme of ran) await runFlow(`${theme}: attention parity (hover and Tab focus)`, (rec) => attentionFlow(browser, target, rec, theme));
         await runFlow("scene output: perches, world label, focusCard, guide", (rec) => outputFlow(browser, target, rec, kit[0] ?? ran[0]));
         await runFlow("touch: card tap, stage swipe, mothlight sky swipe", (rec) => touchFlow(browser, target, rec, ran, kit));
-        for (const theme of ran) {
+        for (const theme of ran.filter((one) => !LIVE_ONLY.has(one))) {
           await runFlow(`${theme}: mechanics keyboard and still paths (8.4 item 31)`, async (rec) => {
             if (kit.includes(theme)) await mechanicsFlow(browser, target, rec, theme);
             else rec.waiting(`${theme}: mechanics keyboard and still paths`, `the ${theme} scene on the kit (${UNIT[theme]})`);
