@@ -9,3 +9,4 @@ export { setupDialogKeys } from "./chrome-dialog-keys";
 export { setupWorld } from "./chrome-world";
 export { setupPointerVars } from "./chrome-pointer";
 export { setupHits } from "./chrome-hits";
+export { setupSeason } from "./chrome-season";

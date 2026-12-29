@@ -129,12 +129,13 @@ interface Envs {
   card: (accent: string) => Map<string, string>;
 }
 
-function themeEnvs(key: HubThemeKey, base: Node[], theme: Node[]): Envs {
+/** `when` adds the tokens of one part of the day, for the theme that changes with html[data-when]. */
+function themeEnvs(key: HubThemeKey, base: Node[], theme: Node[], when = ""): Envs {
   const p = `:root[data-hub-theme="${key}"]`;
   // The base tokens sit on :where(.hub-root) at zero specificity, so a theme need not redeclare them.
   const rootEnv = new Map([
     ...collectTokens(base, [":where(.hub-root)", ":root[data-hub-theme]", ":root"]),
-    ...collectTokens(theme, [p, `${p}.hub-root`]),
+    ...collectTokens(theme, [p, `${p}.hub-root`, ...(when ? [`${p}[data-when="${when}"]`] : [])]),
   ]);
   const page = new Map([
     ...rootEnv,
@@ -333,8 +334,10 @@ describe("theme contrast pairs", () => {
         assert.ok(bd.plate, "skyglass declares its haze plate geometry");
         assert.ok(bd.plate.extendPx >= 2.5 * bd.plate.blurPx, `skyglass plate extends ${bd.plate.extendPx}px, at least 2.5 sigma (${2.5 * bd.plate.blurPx}px) is required (8.4 item 23)`);
       }
-      const envs = themeEnvs(row.key, baseNodes, parseCss(read(path)));
-      const failures = evaluateTheme(envs, bd).filter((f) => !(f.ratio >= f.min));
+      const theme = parseCss(read(path));
+      const failures = [["", bd] as const, ...Object.entries(bd.when ?? {})]
+        .flatMap(([when, sky]) => evaluateTheme(themeEnvs(row.key, baseNodes, theme, when), sky).map((f) => ({ ...f, pair: `${when} ${f.pair}`.trim() })))
+        .filter((f) => !(f.ratio >= f.min));
       assert.deepEqual(
         failures.map((f) => `${f.pair}: ${f.ratio.toFixed(2)} < ${f.min} (${f.detail})`),
         [],

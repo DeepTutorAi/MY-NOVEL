@@ -46,9 +46,9 @@ export interface TextureSpec {
   filter?: "linear" | "nearest";
 }
 
-export type TexelFormat = "rgba8" | "rgba16f" | "rgba32f" | "r11g11b10f" | "r16f";
+export type TexelFormat = "rgba8" | "rgba16f" | "rgba32f" | "r11g11b10f" | "r16f" | "r8";
 
-const TEXEL_BYTES: Record<TexelFormat, number> = { rgba8: 4, rgba16f: 8, rgba32f: 16, r11g11b10f: 4, r16f: 2 };
+const TEXEL_BYTES: Record<TexelFormat, number> = { rgba8: 4, rgba16f: 8, rgba32f: 16, r11g11b10f: 4, r16f: 2, r8: 1 };
 
 export interface Gpu {
   readonly gl: WebGL2RenderingContext;
@@ -84,6 +84,8 @@ function texelLayout(gl: WebGL2RenderingContext, format: TexelFormat): [internal
       return [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT];
     case "r16f":
       return [gl.R16F, gl.RED, gl.FLOAT];
+    case "r8":
+      return [gl.R8, gl.RED, gl.UNSIGNED_BYTE];
   }
 }
 

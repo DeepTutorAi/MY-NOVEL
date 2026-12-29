@@ -9,6 +9,7 @@ import MothlightBackground from "../components/_shared/MothlightBackground.astro
 import FireflyBackground from "../components/_shared/FireflyBackground.astro";
 import PagesStarsBackground from "../components/_shared/PagesStarsBackground.astro";
 import SkyglassBackground from "../components/_shared/SkyglassBackground.astro";
+import XmasBackground from "../components/_shared/XmasBackground.astro";
 import HubStartPanel from "../components/_shared/hub/HubStartPanel.astro";
 import HubThemePicker from "../components/_shared/hub/HubThemePicker.astro";
 import HubWindow from "../components/_shared/hub/HubWindow.astro";
@@ -52,6 +53,9 @@ const storyCount = THAI_COUNTS[NOVELS.length] || String(NOVELS.length);
   </div>
   <div id="firefly-bg-container">
     <FireflyBackground />
+  </div>
+  <div id="xmas-bg-container">
+    <XmasBackground />
   </div>
   <main class="hub-shell" aria-labelledby="hub-title">
     <div class="hub-topbar">
@@ -100,6 +104,7 @@ const storyCount = THAI_COUNTS[NOVELS.length] || String(NOVELS.length);
         <p class="hub-side-note">ฮับกลางสำหรับนิยายที่เปิดให้อ่านแล้ว และเรื่องถัดไปที่กำลังรอเวลาเดินทางมาถึง</p>
       </div>
     </section>
+    <div class="hub-overture" data-theme-only="xmas" aria-hidden="true"></div>
 
     <ResumeCard />
     <HubStartPanel />

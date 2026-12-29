@@ -9,6 +9,7 @@
 
 /** @type {readonly HubThemeRow[]} */
 export const HUB_THEMES = [
+  { key: "xmas", bind: "XmasBg", container: "xmas-bg-container", themeColor: "#2d2852", enabled: true, season: ["12-15", "01-02"] },
   { key: "pages-stars", bind: "PagesStarsBg", container: "pages-stars-bg-container", themeColor: "#07060c", enabled: true },
   { key: "skyglass", bind: "SkyglassBg", container: "skyglass-bg-container", themeColor: "#9db8d2", enabled: true },
   { key: "constellation", bind: "DynamicCityBg", container: "constellation-bg-container", themeColor: "#060812", enabled: true },
@@ -27,6 +28,8 @@ export const ROTATION_EPOCHS = [
 export const HUB_FALLBACK = "pages-stars";
 export const OVERRIDE_KEY = "piichan-novels:theme-override";
 export const MOTION_KEY = "piichan-novels:hub-motion";
+// The open season's theme when the reader chose it; the override above stays as it was and holds again afterwards.
+export const SEASON_KEY = "piichan-novels:season-theme";
 // Keys of the themes the reader keeps on their first scene (v1), space separated; the rest show v2 where there is one.
 export const V1_KEY = "piichan-novels:hub-v1";
 
@@ -47,6 +50,29 @@ export function themeByKey(key) {
 }
 
 /**
+ * A theme without a season is always open; the days of a season are Thai days (UTC+7), first and last included.
+ * @param {HubThemeRow} row
+ * @param {number} nowMs
+ * @returns {boolean}
+ */
+export function seasonOpen({ season }, nowMs) {
+  if (!season) return true;
+  if (!Number.isFinite(nowMs)) return false;
+  const day = new Date(nowMs + 25200000).toISOString().slice(5, 10);
+  const [from, to] = season;
+  return from > to ? day >= from || day <= to : day >= from && day <= to;
+}
+
+/**
+ * The theme whose season it is, if any.
+ * @param {number} nowMs
+ * @returns {HubThemeRow | null}
+ */
+export function seasonRow(nowMs) {
+  return HUB_THEMES.find((row) => row.enabled && row.season && seasonOpen(row, nowMs)) ?? null;
+}
+
+/**
  * @param {number} nowMs
  * @param {readonly RotationEpoch[]} [epochs]
  * @returns {HubThemeKey}
@@ -63,13 +89,18 @@ export function weeklyTheme(nowMs, epochs = ROTATION_EPOCHS) {
  * @param {ResolveInput} input
  * @returns {ResolvedTheme}
  */
-export function resolveTheme({ param, stored, session, nowMs }) {
-  const storedRow = themeByKey(stored);
-  const invalidStored = stored != null && !storedRow?.enabled;
+export function resolveTheme({ param, stored, seasonal, session, nowMs }) {
+  /** @param {unknown} key */
+  const lasting = (key) => HUB_THEMES.find((row) => row.key === key && row.enabled && !row.season);
+  const storedRow = lasting(stored);
+  const invalidStored = stored != null && !storedRow;
+  const season = seasonRow(nowMs);
   const paramRow = themeByKey(param);
-  if (paramRow) return { key: paramRow.key, source: "param", invalidStored };
-  if (storedRow && !invalidStored) return { key: storedRow.key, source: "stored", invalidStored };
-  const sessionRow = themeByKey(session);
-  if (sessionRow?.enabled) return { key: sessionRow.key, source: "session", invalidStored };
+  if (paramRow && seasonOpen(paramRow, nowMs)) return { key: paramRow.key, source: "param", invalidStored };
+  if (season && seasonal === season.key) return { key: season.key, source: "stored", invalidStored };
+  if (storedRow) return { key: storedRow.key, source: "stored", invalidStored };
+  const sessionRow = lasting(session);
+  if (sessionRow) return { key: sessionRow.key, source: "session", invalidStored };
+  if (season) return { key: season.key, source: "season", invalidStored };
   return { key: weeklyTheme(nowMs), source: "weekly", invalidStored };
 }

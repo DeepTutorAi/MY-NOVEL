@@ -59,6 +59,8 @@ export interface StageSpec {
   build(gpu: Gpu, signal: AbortSignal): Promise<StagePicture>;
   /** CSS size of the canvas; the sky root's own size when left out. */
   frame?(): { w: number; h: number };
+  /** Canvas pixels per CSS pixel for a canvas of this CSS size; the usual cap when left out. */
+  ratio?(w: number, h: number): number;
   /** The page may have a new layout. */
   layout(): void;
   /** Enough time between two frames while nothing much moves, in ms; 0 for the full pace. */
@@ -139,7 +141,7 @@ export function createStageHost(root: HTMLElement): StageHost {
       if (dead || !picture) return;
       const { w, h } = spec.frame?.() ?? { w: root.clientWidth, h: root.clientHeight };
       if (w <= 0 || h <= 0) return;
-      const ratio = Math.min(devicePixelRatio || 1, DPR_CAP, Math.sqrt(MAX_PIXELS / (w * h)));
+      const ratio = spec.ratio?.(w, h) ?? Math.min(devicePixelRatio || 1, DPR_CAP, Math.sqrt(MAX_PIXELS / (w * h)));
       const width = Math.round(w * ratio);
       const height = Math.round(h * ratio);
       if (canvas.width !== width) canvas.width = width;

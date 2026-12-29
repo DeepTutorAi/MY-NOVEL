@@ -10,6 +10,7 @@ import * as firefly from "./themes/firefly";
 import * as mothlight from "./themes/mothlight";
 import * as pagesStars from "./themes/pages-stars";
 import * as skyglass from "./themes/skyglass";
+import * as xmas from "./themes/xmas";
 
 export const MECHANICS_SELF_REPORTED = true;
 
@@ -31,6 +32,7 @@ export interface MechanicRow {
 
 /** Rows as each theme's own file declares them. */
 export const MECHANICS_BY_THEME: Readonly<Record<HubThemeKey, readonly MechanicRow[]>> = {
+  xmas: xmas.mechanics,
   "pages-stars": pagesStars.mechanics,
   skyglass: skyglass.mechanics,
   constellation: constellation.mechanics,

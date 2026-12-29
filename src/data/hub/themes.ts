@@ -14,13 +14,21 @@ export interface HubThemeCopy {
   blurbTh: string;
   /** The theme has a second scene for wide screens, chosen in the picker. */
   hasV2?: boolean;
+  /** Listed only while the theme's season is open. */
+  seasonal: boolean;
   /** Name of the stage button, for screen readers only: the scenes do not explain themselves on screen. */
   stageHitTh: string;
   /** Name of the mid button, for screen readers only. */
   midHitTh: string;
 }
 
-const COPY: Record<HubThemeKey, Omit<HubThemeCopy, "key">> = {
+const COPY: Record<HubThemeKey, Omit<HubThemeCopy, "key" | "seasonal">> = {
+  xmas: {
+    placeTh: "เมืองเล็กปลายธันวา",
+    blurbTh: "เมืองพิกเซลกลางหิมะที่เดินตามเวลาจริงของไทย แต่ละชั่วโมงมีผู้คนและเรื่องราวไม่เหมือนกัน เปิดให้เลือกถึงวันที่ 2 มกราคม",
+    stageHitTh: "กดเพื่อมองเมืองในหิมะ",
+    midHitTh: "กดเพื่อมองถนนในเมือง",
+  },
   "pages-stars": {
     placeTh: "หอสมุดใต้เพดานดาว",
     blurbTh: "หอสมุดยามดึกใต้เพดานที่วาดเป็นแผนที่ดาว หน้ากระดาษลอยขึ้นไปเป็นดาวของเรื่องที่คุณอ่าน",
@@ -58,4 +66,4 @@ const COPY: Record<HubThemeKey, Omit<HubThemeCopy, "key">> = {
   },
 };
 
-export const HUB_THEME_COPY: readonly HubThemeCopy[] = HUB_THEMES.map((row) => ({ key: row.key, ...COPY[row.key] }));
+export const HUB_THEME_COPY: readonly HubThemeCopy[] = HUB_THEMES.map((row) => ({ key: row.key, seasonal: Boolean(row.season), ...COPY[row.key] }));

@@ -12,7 +12,7 @@
 // reported as "waiting for a kit theme" (skipped in phase A, failed in phase B).
 //
 // Usage: tsx src/scripts/hub/qa/hub-e2e.ts <baseUrl> [--themes a,b] [--sizes WxH,...]
-//        [--states S0,S1] [--no-flows] [--phase A|B] [--legacy] [--report path] [--dry-run]
+//        [--states S0,S1] [--no-flows] [--flow <part of a flow's name>] [--phase A|B] [--legacy] [--report path] [--dry-run]
 // Writes the report to --report, or .qa/hub-e2e-report-<themes>.json with --themes, or
 // .qa/hub-e2e-report.json; screenshots go to a folder of their own per run under
 // .qa/hub-shots/e2e/, so parallel runs never overwrite each other. Exits 1 on any failure.
@@ -21,7 +21,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { Browser, KeyInput, Page } from "puppeteer";
 
-import { HUB_THEMES, MOTION_KEY, OVERRIDE_KEY, lowerFirst, weeklyTheme } from "../theme-core.mjs";
+import { HUB_THEMES, MOTION_KEY, OVERRIDE_KEY, lowerFirst, resolveTheme, themeByKey } from "../theme-core.mjs";
 import type { HubThemeKey, Rect } from "../world/types";
 import { FIXTURE_SIZES, hubUrl, launch, openCell, parseArgs, parseSize, parseSizes, parseThemes, seedReading, settle, themeStorage, themesInBuild, type Cell, type HubTarget, type Size } from "./browser";
 import { canalFlow, hallFlow, versionFlow } from "./canal-e2e";
@@ -43,6 +43,7 @@ const NAME_ERROR_TH = "โปรดระบุชื่อก่อนบัน
 
 /** The unit that owns each theme's scene and skin (phase B). */
 const UNIT: Record<HubThemeKey, string> = {
+  xmas: "December town",
   "pages-stars": "U2 library",
   skyglass: "U3 skyglass",
   constellation: "U4 constellation",
@@ -51,7 +52,7 @@ const UNIT: Record<HubThemeKey, string> = {
 };
 
 /** What each theme's live scene must do (voyage-spec.md). */
-const LIVE_FLOW: Record<HubThemeKey, { name: string; run: (browser: Browser, target: HubTarget, rec: Recorder) => Promise<void> }> = {
+const LIVE_FLOW: Partial<Record<HubThemeKey, { name: string; run: (browser: Browser, target: HubTarget, rec: Recorder) => Promise<void> }>> = {
   "pages-stars": { name: "the live library", run: hallFlow },
   skyglass: { name: "the live tower", run: skyglassFlow },
   constellation: { name: "the live silk", run: silkFlow },
@@ -63,6 +64,7 @@ const USAGE = `usage: tsx src/scripts/hub/qa/hub-e2e.ts <baseUrl> [options]
   --themes a,b     themes to run (default: every theme whose container is in the page)
   --sizes WxH,...  sizes (default ${FIXTURE_SIZES.join(",")}; ${ZOOM_SIZE} is always added for overflow and topbar)
   --states S0,S1   reading states (default S0,S1)
+  --flow text      run only the flows with this text in their name, and no cells
   --no-flows       skip every flow (reduced motion, pause, dialogs, navigation, picker, pick, attention, output, touch, mechanics)
   --phase A|B      B turns every theme-owned miss and every waiting check into a failure (default: HUB_PHASE or A)
   --legacy         pre-overhaul build: select themes through the stored override instead of ?theme=
@@ -782,7 +784,9 @@ async function pickerOpen(page: Page): Promise<boolean> {
 }
 
 async function radioValues(page: Page): Promise<string[]> {
-  return page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('input[name="hub-theme"]')].map((r) => r.value));
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLInputElement>('input[name="hub-theme"]')].filter((r) => r.checkVisibility()).map((r) => r.value),
+  );
 }
 
 async function focusedRadio(page: Page): Promise<{ radio: boolean; checked: boolean; value: string }> {
@@ -803,8 +807,8 @@ async function pickerKeyboardFlow(browser: Browser, target: HubTarget, rec: Reco
   try {
     await settle(page, 800);
     const start = await themeNow(page);
-    const weekly = weeklyTheme(Date.now());
-    rec.expect("without an override the hub shows this week's theme", start === weekly, `${start} (weekly ${weekly})`);
+    const weekly = resolveTheme({ nowMs: Date.now() }).key;
+    rec.expect("without an override the hub shows the automatic theme", start === weekly, `${start} (automatic ${weekly})`);
     let reached = false;
     for (let i = 0; i < 25 && !reached; i++) {
       await page.keyboard.press("Tab");
@@ -862,7 +866,7 @@ async function pickerKeyboardFlow(browser: Browser, target: HubTarget, rec: Reco
     rec.expect('"อัตโนมัติ" removes the stored key and returns to this week\'s theme', back, `stored ${await storedOverride(page)}, theme ${await themeNow(page)}`);
     await page.keyboard.press("Escape");
 
-    const param = HUB_THEMES.map((row) => row.key).find((key) => key !== weekly) ?? weekly;
+    const param = HUB_THEMES.find((row) => !row.season && row.key !== weekly)?.key ?? weekly;
     const url = new URL(target.base);
     url.searchParams.set("theme", param);
     await page.goto(url.toString(), { waitUntil: "load" });
@@ -1859,6 +1863,7 @@ async function main(): Promise<number> {
   const states = (opts.get("states") ?? "S0,S1").split(",").filter(Boolean);
   for (const s of states) if (s !== "S0" && s !== "S1") throw new Error(`unknown state ${s}`);
   const flows = !opts.has("no-flows");
+  const single = opts.get("flow");
   const picked = opts.has("themes") ? parseThemes(opts.get("themes") ?? "") : null;
   const reportPath = opts.get("report") ?? (picked ? `.qa/hub-e2e-report-${picked.join("+")}.json` : REPORT);
   const runId = `${basename(reportPath, ".json")}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
@@ -1874,7 +1879,8 @@ async function main(): Promise<number> {
   }
 
   const inBuild = await themesInBuild(target.base);
-  const themes = picked ?? inBuild;
+  // A seasonal theme has no scene windows, and outside its season no address: it runs only when named.
+  const themes = picked ?? inBuild.filter((key) => !themeByKey(key)?.season);
   const missing = themes.filter((t) => !inBuild.includes(t));
   mkdirSync(join(process.cwd(), SHOTS), { recursive: true });
 
@@ -1885,6 +1891,7 @@ async function main(): Promise<number> {
   for (const row of HUB_THEMES) if (!inBuild.includes(row.key)) global.waiting(`theme ${row.key} in the build`, `the ${row.key} theme unit`);
 
   const runFlow = async (name: string, fn: (rec: Recorder) => Promise<void>) => {
+    if (single && !name.includes(single)) return;
     const rec = new Recorder(phaseB);
     try {
       await fn(rec);
@@ -1900,7 +1907,7 @@ async function main(): Promise<number> {
   try {
     const ran = themes.filter((t) => inBuild.includes(t));
     for (const theme of ran) {
-      const matrix: { size: Size; state: string }[] = [
+      const matrix: { size: Size; state: string }[] = single ? [] : [
         ...sizes.flatMap((size) => states.map((state) => ({ size, state }))),
         { size: parseSize(ZOOM_SIZE), state: "S0" },
       ];
@@ -1965,7 +1972,8 @@ async function main(): Promise<number> {
 
     if (flows) {
       for (const theme of target.legacy ? [] : ran) {
-        await runFlow(`${theme}: ${LIVE_FLOW[theme].name}`, (rec) => LIVE_FLOW[theme].run(browser, target, rec));
+        const live = LIVE_FLOW[theme];
+        if (live) await runFlow(`${theme}: ${live.name}`, (rec) => live.run(browser, target, rec));
         await runFlow(`${theme}: v1 or v2`, (rec) => versionFlow(browser, target, rec, theme));
       }
       const kit = await findKitThemes(browser, target, ran);

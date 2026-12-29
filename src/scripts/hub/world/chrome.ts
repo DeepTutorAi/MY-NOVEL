@@ -53,11 +53,11 @@ function setupLater(page: PageModel | null): Off {
   let done = false;
   const load = () => {
     loadLater()
-      .then(({ setupHits, setupPointerVars, setupWorld }) => {
+      .then(({ setupHits, setupPointerVars, setupSeason, setupWorld }) => {
         if (done || off) return;
         disposeAll(queueing);
         // Hits sync from the sticky hub:scene, so a scene that reported first still enables them.
-        const offs = [attempt(setupHits), attempt(setupPointerVars), page ? attempt(() => setupWorld(page, queue.splice(0))) : null];
+        const offs = [attempt(setupHits), attempt(setupPointerVars), attempt(() => setupSeason(page)), page ? attempt(() => setupWorld(page, queue.splice(0))) : null];
         off = () => disposeAll(offs.filter((o): o is Off => o !== null));
       })
       .catch((error: unknown) => console.error(error));

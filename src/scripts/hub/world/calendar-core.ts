@@ -57,6 +57,12 @@ export function thaiClockWords(date: Date): string {
   return `เกือบ${HOURS[(hour + 1) % 24]}`;
 }
 
+/** The hour in the header: the reader's own, or Thai time (UTC+7) in the December town, which keeps it wherever its reader is. */
+export function headerClock(theme: string | undefined, now = new Date()): string {
+  const shift = theme === "xmas" ? now.getTimezoneOffset() + 420 : 0;
+  return thaiClockWords(new Date(now.getTime() + shift * 60_000));
+}
+
 /** Peak nights (approximate, fixed each year): month (0-based), first and last evening. */
 const SHOWERS: ReadonlyArray<readonly [MeteorShower, number, number, number]> = [
   ["quadrantids", 0, 3, 4],

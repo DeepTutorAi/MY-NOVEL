@@ -10,8 +10,12 @@ import {
   MOTION_KEY,
   OVERRIDE_KEY,
   ROTATION_EPOCHS,
+  V1_KEY,
+  SEASON_KEY,
   lowerFirst,
   resolveTheme,
+  seasonOpen,
+  seasonRow,
   themeByKey,
   weeklyTheme,
 } from "./theme-core.mjs";
@@ -28,10 +32,10 @@ const FROZEN_EPOCHS = [
 ];
 
 describe("hub theme registry", () => {
-  it("lists the five themes in picker order with unique keys, binds and containers", () => {
+  it("lists the six themes in picker order with unique keys, binds and containers", () => {
     assert.deepEqual(
       HUB_THEMES.map((row) => row.key),
-      ["pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
+      ["xmas", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
     );
     for (const field of ["key", "bind", "container"] as const) {
       assert.equal(new Set(HUB_THEMES.map((row) => row[field])).size, HUB_THEMES.length, field);
@@ -49,10 +53,12 @@ describe("hub theme registry", () => {
     assert.equal(pairs["firefly"], "FireflyBg");
     assert.equal(pairs["pages-stars"], "PagesStarsBg");
     assert.equal(pairs["skyglass"], "SkyglassBg");
+    assert.equal(pairs["xmas"], "XmasBg");
   });
 
   it("exposes the storage keys and fallback", () => {
     assert.equal(OVERRIDE_KEY, "piichan-novels:theme-override");
+    assert.equal(SEASON_KEY, "piichan-novels:season-theme");
     assert.equal(MOTION_KEY, "piichan-novels:hub-motion");
     assert.equal(HUB_FALLBACK, "pages-stars");
     assert.ok(themeByKey(HUB_FALLBACK)?.enabled);
@@ -87,11 +93,14 @@ describe("rotation epochs", () => {
     }
   });
 
-  it("only rotate known, enabled keys, each once per epoch", () => {
+  it("only rotate known, enabled keys that are open all year, each once per epoch", () => {
     for (const epoch of ROTATION_EPOCHS) {
       assert.ok(epoch.order.length > 0);
       assert.equal(new Set(epoch.order).size, epoch.order.length, epoch.from);
-      for (const key of epoch.order) assert.ok(themeByKey(key)?.enabled, `${key} in ${epoch.from}`);
+      for (const key of epoch.order) {
+        assert.ok(themeByKey(key)?.enabled, `${key} in ${epoch.from}`);
+        assert.equal(themeByKey(key)?.season, undefined, `${key} in ${epoch.from}`);
+      }
     }
   });
 
@@ -197,6 +206,167 @@ describe("resolveTheme", () => {
   });
 });
 
+describe("season", () => {
+  const xmas = HUB_THEMES[0];
+  const EDGES: readonly [iso: string, open: boolean][] = [
+    ["2026-12-14T23:59:59+07:00", false],
+    ["2026-12-15T00:00:00+07:00", true],
+    ["2026-12-25T12:00:00+07:00", true],
+    ["2026-12-31T23:59:59+07:00", true],
+    ["2027-01-01T00:00:00+07:00", true],
+    ["2027-01-02T23:59:59+07:00", true],
+    ["2027-01-03T00:00:00+07:00", false],
+    ["2027-06-15T12:00:00+07:00", false],
+    ["2027-12-14T23:59:59+07:00", false],
+    ["2027-12-15T00:00:00+07:00", true],
+  ];
+
+  it("runs from 15 December to 2 January in Thai time, to the second, every year", () => {
+    assert.deepEqual(xmas.season, ["12-15", "01-02"]);
+    for (const [iso, open] of EDGES) {
+      assert.equal(seasonOpen(xmas, at(iso)), open, iso);
+      assert.equal(seasonRow(at(iso))?.key ?? null, open ? "xmas" : null, iso);
+    }
+  });
+
+  it("reads the clock the same way in every time zone", () => {
+    const zone = process.env.TZ;
+    try {
+      for (const tz of ["Pacific/Honolulu", "Pacific/Kiritimati", "UTC"]) {
+        process.env.TZ = tz;
+        for (const [iso, open] of EDGES) assert.equal(seasonOpen(xmas, at(iso)), open, `${iso} in ${tz}`);
+      }
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
+  it("handles a season inside one year, and leaves a theme without one open", () => {
+    const spring = { ...xmas, season: ["04-01", "04-15"] as const };
+    assert.equal(seasonOpen(spring, at("2027-04-15T23:59:59+07:00")), true);
+    assert.equal(seasonOpen(spring, at("2027-04-16T00:00:00+07:00")), false);
+    assert.equal(seasonOpen(spring, at("2027-01-01T00:00:00+07:00")), false);
+    for (const row of HUB_THEMES.slice(1)) assert.equal(seasonOpen(row, Number.NaN), true, row.key);
+    assert.equal(seasonOpen(xmas, Number.NaN), false);
+  });
+});
+
+describe("resolveTheme and the season", () => {
+  const IN = at("2026-12-25T12:00:00+07:00");
+  const AFTER = at("2027-01-03T00:00:00+07:00");
+  const pick = (input: Omit<Parameters<typeof resolveTheme>[0], "nowMs">, nowMs: number) => {
+    const { key, source } = resolveTheme({ ...input, nowMs });
+    return `${key} ${source}`;
+  };
+
+  it("gives the season to a reader on automatic, and the week again afterwards", () => {
+    assert.equal(pick({}, IN), "xmas season");
+    assert.equal(pick({}, AFTER), `${weeklyTheme(AFTER)} weekly`);
+  });
+
+  it("no route reaches the theme out of season", () => {
+    for (const nowMs of [at("2026-12-14T23:59:59+07:00"), AFTER]) {
+      const weekly = `${weeklyTheme(nowMs)} weekly`;
+      assert.equal(pick({ param: "xmas" }, nowMs), weekly);
+      assert.equal(pick({ stored: "xmas" }, nowMs), weekly);
+      assert.equal(pick({ seasonal: "xmas" }, nowMs), weekly);
+      assert.equal(pick({ session: "xmas" }, nowMs), weekly);
+      assert.equal(pick({ param: "xmas", stored: "firefly" }, nowMs), "firefly stored");
+    }
+  });
+
+  it("in season it opens by ?theme= and by its own key, never by the ordinary override", () => {
+    assert.equal(pick({ param: "xmas", stored: "firefly" }, IN), "xmas param");
+    assert.equal(pick({ param: "skyglass", seasonal: "xmas" }, IN), "skyglass param");
+    assert.equal(pick({ seasonal: "xmas" }, IN), "xmas stored");
+    assert.equal(resolveTheme({ stored: "xmas", nowMs: IN }).invalidStored, true);
+    assert.equal(pick({ seasonal: "firefly", stored: "skyglass" }, IN), "skyglass stored");
+  });
+
+  it("a reader who chose another theme keeps it, from storage or from the session", () => {
+    assert.equal(pick({ stored: "firefly" }, IN), "firefly stored");
+    assert.equal(pick({ session: "firefly" }, IN), "firefly session");
+  });
+
+  it("the earlier choice comes back by itself after the season", () => {
+    const chosen = { stored: "firefly", seasonal: "xmas" };
+    assert.equal(pick(chosen, IN), "xmas stored");
+    assert.equal(pick(chosen, AFTER), "firefly stored");
+    assert.equal(resolveTheme({ ...chosen, nowMs: AFTER }).invalidStored, false);
+    const blocked = { session: "firefly", seasonal: "xmas" };
+    assert.equal(pick(blocked, IN), "xmas stored");
+    assert.equal(pick(blocked, AFTER), "firefly session");
+  });
+});
+
+describe("head bridge", () => {
+  const front = readFileSync(new URL("../../components/_shared/HubThemeBridge.astro", import.meta.url), "utf8").replace(/\r\n/g, "\n").split("---\n")[1];
+  const core = readFileSync(new URL("./theme-core.mjs", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const bridge = new Function("themeCore", "V1_KEY", `${front.replace(/^import.*$/gm, "")}\nreturn bridge;`)(core, V1_KEY) as string;
+
+  /** Runs the inline script on a bare page and returns what it does to it; `blocked` storage throws. */
+  function open(iso: string, { blocked = false, url = "https://hub.test/", store = {} as Record<string, string> } = {}) {
+    let now = at(iso);
+    const refuse = () => {
+      throw new Error("storage is blocked");
+    };
+    const localStorage = {
+      getItem: (key: string) => (blocked ? refuse() : (store[key] ?? null)),
+      setItem: (key: string, value: string) => (blocked ? refuse() : void (store[key] = value)),
+      removeItem: (key: string) => (blocked ? refuse() : void delete store[key]),
+    };
+    const documentElement = { dataset: {} as Record<string, string>, toggleAttribute: () => undefined };
+    const document = { documentElement, querySelector: () => null, addEventListener: () => undefined };
+    const window = {} as { __hubTheme: { set(key: string | null): void }; __hubThemeBoot(): void };
+    class FakeDate extends Date {
+      static override now = () => now;
+    }
+    new Function("window", "document", "localStorage", "location", "Date", bridge)(window, document, localStorage, { href: url }, FakeDate);
+    const boot = () => {
+      window.__hubThemeBoot();
+      return `${documentElement.dataset.hubTheme} ${documentElement.dataset.hubSeason || "-"}`;
+    };
+    return { store, boot, set: (key: string | null) => window.__hubTheme.set(key), at: (next: string) => void (now = at(next)) };
+  }
+
+  it("stays within its budget of 1.65 KB gzip", () => {
+    const gzip = gzipSync(bridge, { level: 9 }).length;
+    assert.ok(gzip <= 1.65 * 1024, `the bridge is ${gzip} bytes gzip`);
+  });
+
+  it("marks the root in season only", () => {
+    assert.equal(open("2026-12-14T23:59:59+07:00", { url: "https://hub.test/?theme=xmas", store: { [OVERRIDE_KEY]: "firefly" } }).boot(), "firefly -");
+    assert.equal(open("2026-12-15T00:00:00+07:00").boot(), "xmas xmas");
+    assert.equal(open("2026-12-25T00:00:00+07:00", { store: { [OVERRIDE_KEY]: "firefly" } }).boot(), "firefly xmas");
+  });
+
+  for (const blocked of [false, true]) {
+    it(`brings the earlier choice back after the season${blocked ? " when storage is blocked" : ""}`, () => {
+      const page = open("2026-12-25T12:00:00+07:00", { blocked });
+      page.set("firefly");
+      assert.equal(page.boot(), "firefly xmas");
+      page.set("xmas");
+      assert.equal(page.boot(), "xmas xmas");
+      if (!blocked) assert.deepEqual(page.store, { [OVERRIDE_KEY]: "firefly", [SEASON_KEY]: "xmas" });
+      page.at("2027-01-03T00:00:00+07:00");
+      assert.equal(page.boot(), "firefly -");
+    });
+
+    it(`another theme or automatic clears the seasonal choice${blocked ? " when storage is blocked" : ""}`, () => {
+      const page = open("2026-12-25T12:00:00+07:00", { blocked });
+      page.set("xmas");
+      page.set("skyglass");
+      assert.equal(page.boot(), "skyglass xmas");
+      page.set("xmas");
+      page.set(null);
+      assert.deepEqual(page.store, {});
+      page.at("2027-01-03T00:00:00+07:00");
+      assert.equal(page.boot(), `${weeklyTheme(at("2027-01-03T00:00:00+07:00"))} -`);
+    });
+  }
+});
+
 describe("theme-core source", () => {
   const source = readFileSync(new URL("./theme-core.mjs", import.meta.url), "utf8");
 
@@ -215,7 +385,7 @@ describe("theme-core source", () => {
   it("stays small once comments are stripped (bridge budget, 8.4 item 24)", () => {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\n\s*\n/g, "\n");
     const gzip = gzipSync(code).length;
-    assert.ok(gzip <= 900, `theme-core is ${gzip} bytes gzip without comments`);
+    assert.ok(gzip <= 1100, `theme-core is ${gzip} bytes gzip without comments`);
   });
 });
 

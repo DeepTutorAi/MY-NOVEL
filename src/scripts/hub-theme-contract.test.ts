@@ -1,6 +1,6 @@
 // Hub theme contract (spec 5.2 as amended by 8.3 items 5 and 7 and 8.4 item 30).
 // The phase-A subset runs by default. The phase-B blocks run when HUB_PHASE=B is
-// set or when all five theme CSS files exist. File hashes are not pinned here:
+// set or when all six theme CSS files exist. File hashes are not pinned here:
 // src/scripts/hub/qa/verify-untouched.ts checks them during integration.
 
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { describe, it } from "node:test";
 
 import { HUB_THEME_COPY } from "../data/hub/themes";
 import { NOVELS, UPCOMING_NOVELS } from "../data/_novels";
-import { HUB_THEMES, lowerFirst } from "./hub/theme-core.mjs";
+import { HUB_THEMES, ROTATION_EPOCHS, lowerFirst } from "./hub/theme-core.mjs";
 import type { HubThemeKey } from "./hub/world/types";
 import { parseCss } from "./hub/qa/css";
 import { MECHANICS, MECHANICS_BY_THEME, MECHANICS_SELF_REPORTED, mechanicsGaps } from "./hub/qa/mechanics";
@@ -29,7 +29,7 @@ const componentPath = (key: HubThemeKey) =>
   `src/components/_shared/${key.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join("")}Background.astro`;
 
 const PHASE_B = process.env.HUB_PHASE === "B" || HUB_THEMES.every((row) => existsSync(abs(themeCssPath(row.key))));
-const phaseB = PHASE_B ? false : "phase B: runs with HUB_PHASE=B or once all five theme CSS files exist";
+const phaseB = PHASE_B ? false : "phase B: runs with HUB_PHASE=B or once all six theme CSS files exist";
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -67,15 +67,15 @@ function seaTitleNeedles(): string[] {
   return [...new Set([title, title.replace(/^The\s+/, ""), ...windows])];
 }
 
-/** Themes with two scenes leave loading and the window globals to one shared module. */
+/** Themes with a live scene leave loading and the window globals to one shared module. */
 const TWO_VERSIONS = "src/scripts/hub/voyage/two-versions.ts";
 const usesTwoVersions = (source: string) => /import \{ bindScene \} from "[^"]*voyage\/two-versions"/.test(source);
 
 describe("hub theme contract: registry (phase A)", () => {
-  it("lists the five themes once each, in picker order, with their containers", () => {
+  it("lists the six themes once each, in picker order, with their containers", () => {
     assert.deepEqual(
       HUB_THEMES.map((row) => row.key),
-      ["pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
+      ["xmas", "pages-stars", "skyglass", "constellation", "mothlight", "firefly"],
     );
     for (const row of HUB_THEMES) assert.equal(row.container, `${row.key}-bg-container`);
   });
@@ -116,6 +116,9 @@ describe("hub theme contract: registry (phase A)", () => {
       const lf = lowerFirst(row.bind);
       if (usesTwoVersions(source)) {
         assert.ok(source.includes(`key: "${row.key}"`) && source.includes(`name: "${row.bind}"`) && source.includes(`container: "${row.container}"`), `${path} binds its own row`);
+        // The scene host raises the flag of a live scene, so the scene has to name the one the page asks for.
+        const voyage = /live: \(\) => import\("\.\.\/\.\.\/(scripts\/hub\/voyage\/[\w/-]+)"\)/.exec(source)?.[1];
+        assert.ok(voyage && read(`src/${voyage}.ts`).includes(`flag: "__${lf}Initialized"`), `${path}: its live scene raises __${lf}Initialized`);
         continue;
       }
       for (const name of [`__bind${row.bind}`, `__${lf}Cleanup`, `__${lf}Initialized`]) {
@@ -224,7 +227,8 @@ describe("hub theme contract: lazy loading (phase B)", { skip: phaseB }, () => {
       const source = read(componentPath(row.key));
       assert.ok(source.includes(`styles/_shared/hub-themes/${row.key}.css`), `${row.key}: theme CSS import`);
       if (usesTwoVersions(source)) {
-        assert.match(source, /drawn: \(\) => import\([^)]+\),\s+live: \(\) => import\(/, `${row.key}: both scenes load on demand`);
+        assert.match(source, /live: \(\) => import\(/, `${row.key}: the live scene loads on demand`);
+        if (!row.season) assert.match(source, /drawn: \(\) => import\(/, `${row.key}: the drawn scene loads on demand`);
         continue;
       }
       const lf = lowerFirst(row.bind);
@@ -270,14 +274,49 @@ describe("hub theme contract: per-theme QA files", () => {
 });
 
 describe("hub theme contract: mechanics (phase B)", { skip: phaseB }, () => {
-  it("every theme fills M1-M12 with pointer, touch, keyboard and still entries (self-reported)", () => {
+  it("every lasting theme fills M1-M12 with pointer, touch, keyboard and still entries (self-reported)", () => {
     assert.equal(MECHANICS_SELF_REPORTED, true);
     assert.deepEqual(
       mechanicsGaps(
         MECHANICS,
-        HUB_THEMES.map((row) => row.key),
+        HUB_THEMES.filter((row) => !row.season).map((row) => row.key),
       ),
       [],
     );
+  });
+});
+
+describe("hub theme contract: the seasonal theme (phase A)", () => {
+  const index = read("src/pages/index.astro");
+  const component = read(componentPath("xmas"));
+  const picker = read("src/components/_shared/hub/HubThemePicker.astro");
+
+  it("is the only theme with a season, comes first in the picker and never rotates", () => {
+    assert.deepEqual(
+      HUB_THEMES.filter((row) => row.season).map((row) => row.key),
+      ["xmas"],
+    );
+    assert.equal(HUB_THEMES[0].key, "xmas");
+    assert.ok(!ROTATION_EPOCHS.some((epoch) => epoch.order.includes("xmas")));
+  });
+
+  it("is hidden in the picker until the root names its season, and offers no versions", () => {
+    const copy = HUB_THEME_COPY.filter((row) => row.seasonal);
+    assert.deepEqual(copy.map((row) => row.key), ["xmas"]);
+    assert.ok(!copy[0].hasV2);
+    assert.match(picker, /data-season-only=\{row\.seasonal \? row\.key : undefined\}/);
+    assert.match(read(HUB_CSS), /:root:not\(\[data-hub-season="xmas"\]\) \[data-season-only="xmas"\] \{\s+display: none;/);
+    assert.match(read("src/components/_shared/HubThemeBridge.astro"), /e\.dataset\.hubSeason=/);
+  });
+
+  it("has only the live scene, on a still picture, and its hit buttons are out of the page", () => {
+    assert.match(component, /<div data-town-still><\/div>/);
+    assert.match(component, /poster: true/);
+    assert.doesNotMatch(component, /drawn:/);
+    assert.match(read(HUB_CSS), /:root\[data-hub-theme="xmas"\] :is\(\.hub-window-hit, #hub-hit-desc\) \{\s+display: none;/);
+  });
+
+  it("opens the page with an overture right after the hero", () => {
+    assert.match(index, /<\/section>\s+<div class="hub-overture" data-theme-only="xmas" aria-hidden="true"><\/div>/);
   });
 });

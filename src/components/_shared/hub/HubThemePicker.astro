@@ -30,7 +30,7 @@ import { HUB_THEME_COPY } from "../../../data/hub/themes";
         </label>
         {
           HUB_THEME_COPY.map((row) => (
-            <div class="hub-picker-row">
+            <div class="hub-picker-row" data-season-only={row.seasonal ? row.key : undefined}>
               <label class="hub-picker-option">
                 <input type="radio" name="hub-theme" value={row.key} />
                 <span class="hub-theme-swatch" data-swatch={row.key} aria-hidden="true" />

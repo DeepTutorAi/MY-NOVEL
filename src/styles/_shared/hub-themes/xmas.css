@@ -1,0 +1,752 @@
+/* December town: เมืองเล็กปลายธันวา, a limited winter theme. The interface is the menu of a small pixel game: stepped
+   frames, snow on the ledges, lit windows for buttons. Everything is flat paint in whole steps of --xm-s; nothing blurs.
+   Three moods share one set of rules: html[data-when] swaps the variables of the first three blocks and nothing else.
+   The drawings are data URIs built from small letter grids by .qa/art-src/xmas/skin/build.py. */
+
+/* Mood: night (also the default), a blue town with warm windows. */
+:root[data-hub-theme="xmas"],
+.hub-page [data-hub-theme-preview="xmas"] {
+  --xm-ground: #1c1836;
+  --xm-edge: #1c1836;
+  --xm-line: #5a5f9f;
+  --xm-wall: #2d2852;
+  --xm-wall-2: #443f7c;
+  --xm-text: #fcf9ff;
+  --xm-soft: #b9cdee;
+  --xm-faint: #a3b7e2;
+  --xm-mark: #ffb54f;
+  --xm-on-mark: #1c1836;
+  --xm-ring: #ffe0ab;
+  --xm-halo: #1c1836;
+  --xm-share: 50%;
+}
+
+/* Mood: evening, rose walls. */
+:root[data-hub-theme="xmas"][data-when="evening"],
+:root[data-hub-theme="xmas"][data-when="evening"] .hub-page [data-hub-theme-preview="xmas"] {
+  --xm-ground: #231b40;
+  --xm-edge: #231b40;
+  --xm-line: #a64c70;
+  --xm-wall: #4b2650;
+  --xm-wall-2: #6f3a66;
+  --xm-text: #fff1ec;
+  --xm-soft: #f7c6cf;
+  --xm-faint: #eeaebd;
+  --xm-halo: #231b40;
+}
+
+/* Mood: morning, pale paper in the snow light. */
+:root[data-hub-theme="xmas"][data-when="morning"],
+:root[data-hub-theme="xmas"][data-when="morning"] .hub-page [data-hub-theme-preview="xmas"] {
+  --xm-ground: #d5e2f8;
+  --xm-edge: #4a4a7e;
+  --xm-line: #a4b9e2;
+  --xm-wall: #f3f7ff;
+  --xm-wall-2: #d5e2f8;
+  --xm-text: #2a2748;
+  --xm-soft: #45456f;
+  --xm-faint: #55587f;
+  --xm-mark: #98203a;
+  --xm-on-mark: #fffefa;
+  --xm-ring: #98203a;
+  --xm-halo: #fffefa;
+  --xm-share: 26%;
+}
+
+/* The shared tokens, read from the mood. */
+:root[data-hub-theme="xmas"],
+.hub-page [data-hub-theme-preview="xmas"] {
+  --hub-bg: var(--xm-ground);
+  --hub-ink: var(--xm-text);
+  --hub-muted: var(--xm-soft);
+  --hub-faint: var(--xm-faint);
+  --hub-line: var(--xm-line);
+  --hub-line-strong: var(--xm-line);
+  --hub-panel: var(--xm-wall);
+  --hub-panel-strong: var(--xm-wall);
+  --hub-accent: var(--xm-mark);
+  --hub-accent-ink: var(--xm-mark);
+  --hub-accent-contrast: var(--xm-on-mark);
+  --hub-link-hover: var(--xm-mark);
+  --hub-focus: var(--xm-ring);
+  --hub-focus-halo-color: var(--xm-halo);
+  --hub-select-bg: #ffb54f;
+  --hub-select-ink: #1c1836;
+  --hub-pool: 45 40 82;
+  --hub-pool-a: 1;
+  --hub-pool-b: 1;
+  --hub-hero-ink: var(--xm-text);
+  --hub-hero-muted: var(--xm-text);
+  --hub-title-font: "Cormorant Garamond", var(--font-thai);
+  --hub-title-weight: 400;
+  --hub-title-style: normal;
+  --hub-title-tracking: -0.03em;
+  --hub-title-fill: #ffe0ab;
+  --hub-title-solid: var(--xm-text);
+  --hub-title-glow: none;
+  --hub-text-shadow: none;
+  --hub-side-bg: var(--xm-wall);
+  --hub-side-border: var(--xm-line);
+
+  --card-radius: 0;
+  --card-body-bg: var(--xm-wall);
+  --card-border: var(--xm-line);
+  --card-border-hover: var(--xm-mark);
+  --card-shadow: 0 0 #0000;
+  --card-shadow-hover: 0 0 #0000;
+  --card-lift: -4px;
+  --card-media-bg: var(--xm-edge);
+  --card-accent-share: var(--xm-share);
+  --card-progress-track: #1c1836;
+  --card-locked-filter: none;
+  --card-seal-ink: #1c1836;
+  --card-seal-font: var(--font-thai);
+  --card-seal-text: "เร็วๆ นี้";
+
+  --resume-bg: var(--xm-wall);
+  --resume-border: var(--xm-line);
+  --resume-ink: var(--xm-text);
+  --resume-action-bg: #ffb54f;
+  --resume-action-border: transparent;
+  --resume-action-ink: #2a1738;
+
+  --chip-bg: var(--xm-wall);
+  --chip-border: transparent;
+  --chip-ink: var(--xm-text);
+  --chip-btn-border: transparent;
+  --chip-btn-hover: var(--xm-line);
+
+  --window-label-bg: var(--xm-wall);
+  --window-label-ink: var(--xm-text);
+  --window-label-border: var(--xm-wall);
+  --hit-label-bg: var(--xm-wall);
+  --hit-label-ink: var(--xm-text);
+
+  --modal-overlay: rgb(28 24 54 / 0.72);
+  --modal-blur: 0;
+  --modal-bg: var(--xm-wall);
+  --modal-border: var(--xm-line);
+  --modal-radius: 0;
+  --modal-title-font: var(--font-thai);
+  --modal-field-bg: var(--xm-wall-2);
+  --modal-danger: #ff9aa2;
+
+  --footer-ink: var(--xm-soft);
+  --footer-line: var(--xm-line);
+  --footer-pool: 45 40 82;
+  --footer-pool-a: 1;
+}
+
+:root[data-hub-theme="xmas"][data-when="evening"],
+:root[data-hub-theme="xmas"][data-when="evening"] .hub-page [data-hub-theme-preview="xmas"] {
+  --hub-pool: 75 38 80;
+  --footer-pool: 75 38 80;
+}
+
+:root[data-hub-theme="xmas"][data-when="morning"],
+:root[data-hub-theme="xmas"][data-when="morning"] .hub-page [data-hub-theme-preview="xmas"] {
+  --hub-pool: 243 247 255;
+  --footer-pool: 243 247 255;
+  --modal-danger: #98203a;
+}
+
+/* The step, the drawings, no glide between states. */
+:root[data-hub-theme="xmas"] {
+  --xm-s: 4px;
+  --xm-t: 4px;
+  --xm-title: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 109 14' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M1 0h6v10H1M8 0h7v13H8M26 0h4v13H26M52 0h3v14H52M55 0h2v6H55M73 0h4v13H73M87 0h4v13H87M0 1h4v12H0M7 1h1v8H7M51 1h1v12H51M56 1h2v12H56M103 1h4v11H103M58 2h1v10H58M21 3h11v10H21M34 3h5v10H34M41 3h5v10H41M59 3h1v9H59M61 3h4v11H61M68 3h11v10H68M81 3h5v10H81M92 3h4v11H92M98 3h11v5H98M20 4h27v9H20M60 4h6v9H60M67 4h34v9H67M15 5h33v6H15M66 5h1v8H66M55 8h2v6H55M101 8h7v1H101M104 9h5v4H104M19 11h29v1H19M47 12h1v1H47M1 13h2v1H1M9 13h2v1H9M12 13h2v1H12M21 13h5v1H21M27 13h2v1H27M31 13h2v1H31M35 13h5v1H35M41 13h2v1H41M45 13h2v1H45M65 13h1v1H65M68 13h5v1H68M74 13h2v1H74M78 13h2v1H78M82 13h5v1H82M88 13h2v1H88M96 13h1v1H96M98 13h2v1H98M105 13h3v1H105'/%3E%3Cpath fill='%23ffb54f' d='M1 8h2v4H1M9 8h2v4H9M12 8h2v4H12M15 8h3v1H15M20 8h2v3H20M27 8h2v4H27M31 8h2v4H31M34 8h6v1H34M41 8h2v4H41M45 8h2v4H45M52 8h2v4H52M57 8h2v2H57M60 8h6v1H60M67 8h2v3H67M74 8h2v4H74M78 8h2v4H78M81 8h6v1H81M88 8h2v4H88M91 8h6v1H91M98 8h2v4H98M104 8h2v3H104M34 9h2v2H34M38 9h2v3H38M56 9h2v2H56M60 9h2v2H60M81 9h2v2H81M85 9h2v3H85M91 9h2v2H91M21 10h5v2H21M35 10h3v2H35M54 10h3v2H54M61 10h5v2H61M68 10h5v2H68M82 10h3v2H82M92 10h5v2H92M105 10h3v2H105'/%3E%3Cpath fill='%23ffe0ab' d='M3 3h5v1H3M9 3h2v1H9M12 3h2v1H12M27 3h2v5H27M54 3h4v1H54M74 3h2v5H74M88 3h2v5H88M1 4h2v4H1M6 4h2v3H6M52 4h2v4H52M56 4h3v1H56M104 4h4v3H104M9 5h2v3H9M12 5h2v3H12M57 5h2v3H57M3 6h4v2H3M20 6h4v1H20M29 6h4v1H29M34 6h6v1H34M44 6h3v1H44M60 6h6v1H60M67 6h2v2H67M71 6h1v1H71M78 6h2v2H78M83 6h4v1H83M91 6h6v1H91M100 6h3v1H100M20 7h2v1H20M31 7h2v1H31M38 7h2v1H38M41 7h2v1H41M45 7h2v1H45M60 7h2v1H60M64 7h2v1H64M85 7h2v1H85M91 7h2v1H91M95 7h2v1H95M98 7h2v1H98M104 7h2v1H104'/%3E%3Cpath fill='%23fcf9ff' d='M2 1h4v2H2M9 1h2v2H9M12 1h2v2H12M27 1h2v2H27M53 1h3v2H53M74 1h2v2H74M88 1h2v2H88M1 2h6v1H1M52 2h5v1H52M104 2h2v2H104M22 4h3v2H22M30 4h1v2H30M35 4h3v2H35M42 4h3v2H42M62 4h2v2H62M69 4h3v2H69M77 4h1v2H77M82 4h3v2H82M93 4h2v2H93M99 4h3v2H99M106 4h2v2H106M21 5h5v1H21M29 5h3v1H29M34 5h5v1H34M41 5h5v1H41M61 5h4v1H61M68 5h5v1H68M76 5h3v1H76M81 5h5v1H81M92 5h4v1H92M98 5h5v1H98M16 6h2v2H16M15 7h4v1H15'/%3E%3Cpath fill='%23b9cdee' d='M1 3h2v1H1M4 3h1v1H4M52 3h2v1H52M55 3h1v1H55M21 6h1v1H21M24 6h2v1H24M30 6h2v1H30M35 6h2v1H35M38 6h1v1H38M41 6h3v1H41M45 6h1v1H45M62 6h1v1H62M64 6h1v1H64M69 6h2v1H69M72 6h1v1H72M76 6h2v1H76M81 6h2v1H81M92 6h3v1H92M98 6h2v1H98M18 8h1v1H18'/%3E%3C/svg%3E");
+  --xm-snow-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23fcf9ff' d='M4 2h5v5H4M2 3h2v4H2M1 4h1v3H1M0 5h1v1H0'/%3E%3Cpath fill='%23b9cdee' d='M0 6h1v1H0M5 6h4v1H5M1 7h4v1H1'/%3E%3Cpath fill='%237edcd9' d='M3 8h1v1H3'/%3E%3C/svg%3E");
+  --xm-snow-m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23fcf9ff' d='M35 1h11v6H35M0 2h9v4H0M23 2h38v5H23M77 2h7v4H77M90 2h6v4H90M9 3h81v4H9M14 7h2v1H14M60 7h3v1H60'/%3E%3Cpath fill='%23b9cdee' d='M0 6h9v1H0M19 6h13v1H19M42 6h14v1H42M69 6h15v1H69M89 6h7v1H89M9 7h5v1H9M16 7h3v1H16M32 7h10v1H32M56 7h4v1H56M63 7h6v1H63M84 7h5v1H84M14 8h2v1H14M60 8h3v1H60'/%3E%3Cpath fill='%237edcd9' d='M77 7h1v1H77M10 8h1v1H10M34 8h1v1H34M36 8h1v1H36M40 8h1v1H40M64 8h1v1H64M85 8h1v1H85M87 8h1v1H87'/%3E%3C/svg%3E");
+  --xm-snow-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23fcf9ff' d='M0 2h4v5H0M4 3h2v4H4M6 4h2v3H6M8 5h1v1H8'/%3E%3Cpath fill='%23b9cdee' d='M0 6h3v1H0M8 6h1v1H8M3 7h5v1H3'/%3E%3Cpath fill='%237edcd9' d='M6 8h1v1H6'/%3E%3C/svg%3E");
+  --xm-gift: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M0 4h9v4H0M1 8h7v1H1'/%3E%3Cpath fill='%23d23a50' d='M2 0h2v1H2M5 0h2v1H5M1 1h1v1H1M4 1h1v7H4M7 1h1v1H7M2 2h5v6H2'/%3E%3Cpath fill='%2323849a' d='M1 4h2v2H1M5 4h3v4H5'/%3E%3Cpath fill='%23fcf9ff' d='M0 3h9v1H0'/%3E%3Cpath fill='%231d4f72' d='M1 6h2v2H1M5 6h2v2H5'/%3E%3Cpath fill='%237edcd9' d='M7 4h1v2H7'/%3E%3C/svg%3E");
+  --hub-dur: 0s;
+  color-scheme: dark;
+}
+
+:root[data-hub-theme="xmas"][data-when="morning"] {
+  color-scheme: light;
+}
+
+/* The scene windows of the other themes are closed here: no height, and only the mid one keeps a line for its heading. */
+:root[data-hub-theme="xmas"] .hub-page {
+  --hub-stage-h: 24px;
+  --hub-mid-h: 52px;
+  --hub-ground-h: 96px;
+  --stage-hit-x: 0;
+  --stage-hit-y: 0;
+  --stage-hit-w: 0;
+  --stage-hit-h: 0;
+  --mid-hit-x: 0;
+  --mid-hit-y: 0;
+  --mid-hit-w: 0;
+  --mid-hit-h: 0;
+}
+
+:root[data-hub-theme="xmas"] :is(.hub-guide, .hub-perch) {
+  visibility: hidden;
+}
+
+@media (max-width: 780px) {
+  :root[data-hub-theme="xmas"] {
+    --xm-s: 3px;
+    --xm-t: 3px;
+  }
+
+  :root[data-hub-theme="xmas"] .hub-page {
+    --hub-ground-h: 80px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  :root[data-hub-theme="xmas"] {
+    --xm-t: 2px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-hub-theme="xmas"] {
+    --xm-s: 3px;
+    --xm-t: 3px;
+  }
+}
+
+/* Hero. The name is drawn over the real heading, which stays in place for readers and selection. */
+:root[data-hub-theme="xmas"] :is(.hub-hero, .hub-footer-row)::before {
+  background: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-title-group h1 {
+  background: none;
+  color: transparent;
+  filter: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-title-group::after {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--xm-t));
+  width: calc(109 * var(--xm-t));
+  height: calc(14 * var(--xm-t));
+  content: "";
+  background: var(--xm-title) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* The place and the hour: one strip behind both spans, let out past the clipped box. */
+:root[data-hub-theme="xmas"] .hub-kicker {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+
+:root[data-hub-theme="xmas"] .hub-kicker span {
+  background: rgb(var(--hub-pool) / var(--hub-pool-a));
+  box-shadow: 0 -2px rgb(var(--hub-pool)), 0 2px rgb(var(--hub-pool)), -6px 0 rgb(var(--hub-pool));
+}
+
+:root[data-hub-theme="xmas"] .hub-kicker [data-hub-clock] {
+  box-shadow: 0 -2px rgb(var(--hub-pool)), 0 2px rgb(var(--hub-pool)), 5px 0 rgb(var(--hub-pool)), 6px 0 rgb(var(--hub-pool)), 6px 0 rgb(var(--hub-pool));
+}
+
+/* The side note repeats the tagline; here it stays for screen readers and leaves the picture free. */
+:root[data-hub-theme="xmas"] .hub-side-note {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tiles: chips, buttons, fields and options. A rim with its corners stepped away, a face, a lit and a shaded row. */
+:root[data-hub-theme="xmas"] .hub-page :is(
+  .hub-profile-widget, .hub-theme-btn, .hub-pick-btn, .hub-footer-picker, .novel-card-continue, .btn-primary,
+  .resume-card-actions a, .resume-card-actions button, .hub-picker-option, .hub-picker-versions, .modal-form-group input) {
+  --xm-rim: var(--xm-edge);
+  --xm-face: var(--xm-wall);
+  --xm-lit: var(--xm-face);
+  --xm-low: var(--xm-face);
+  border-color: transparent;
+  border-radius: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(var(--xm-lit), var(--xm-lit)), linear-gradient(var(--xm-low), var(--xm-low)), linear-gradient(var(--xm-face), var(--xm-face)),
+    linear-gradient(var(--xm-rim), var(--xm-rim)), linear-gradient(var(--xm-rim), var(--xm-rim));
+  background-position: 50% var(--xm-s), 50% calc(100% - var(--xm-s)), 50% 50%, 50% 50%, 50% 50%;
+  background-size:
+    calc(100% - 2 * var(--xm-s)) var(--xm-s), calc(100% - 2 * var(--xm-s)) var(--xm-s), calc(100% - 2 * var(--xm-s)) calc(100% - 2 * var(--xm-s)),
+    calc(100% - 2 * var(--xm-s)) 100%, 100% calc(100% - 2 * var(--xm-s));
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+
+/* Lit windows: one step down when pressed. */
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-pick-btn, .novel-card-continue, .btn-primary, .resume-card-actions a) {
+  --xm-face: #ffb54f;
+  --xm-lit: #ffe0ab;
+  --xm-low: #e58a4e;
+  color: #2a1738;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-pick-btn, .novel-card-continue, .btn-primary, .resume-card-actions a):is(:hover, :focus-visible) {
+  --xm-face: #ffe0ab;
+  --xm-lit: #fffaf0;
+  --xm-low: #ffb54f;
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-pick-btn, .novel-card-continue, .btn-primary, .resume-card-actions a):active {
+  --xm-face: #ffb54f;
+  --xm-lit: #e58a4e;
+  --xm-low: #ffb54f;
+  transform: translateY(var(--xm-s));
+}
+
+/* Dark windows: the quieter buttons. */
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-theme-btn, .hub-footer-picker, .resume-card-actions button) {
+  --xm-low: var(--xm-wall-2);
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-theme-btn, .hub-footer-picker, .resume-card-actions button):is(:hover, :focus-visible):not(:disabled) {
+  --xm-face: var(--xm-wall-2);
+  --xm-low: var(--xm-mark);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-theme-btn, .hub-footer-picker, .resume-card-actions button):active:not(:disabled) {
+  transform: translateY(var(--xm-s));
+}
+
+/* A present waits on the sill of the pick buttons. */
+:root[data-hub-theme="xmas"] .hub-pick-btn::before {
+  position: absolute;
+  right: calc(2 * var(--xm-s));
+  bottom: calc(100% - var(--xm-s));
+  width: 27px;
+  height: 27px;
+  content: "";
+  background: var(--xm-gift) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Reader's chip: a square portrait under a red cap. */
+:root[data-hub-theme="xmas"] .profile-icon {
+  border-radius: 0;
+  background: #b9cdee;
+  box-shadow: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-profile-widget::before {
+  position: absolute;
+  top: -12px;
+  left: 3px;
+  width: 33px;
+  height: 18px;
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23d23a50' d='M4 0h3v4H4M2 1h6v3H2M1 2h8v1H1M1 3h1v1H1'/%3E%3Cpath fill='%23fcf9ff' d='M9 3h2v2H9M0 4h8v2H0'/%3E%3Cpath fill='%23b9cdee' d='M0 5h1v1H0M7 5h1v1H7'/%3E%3Cpath fill='%23994a70' d='M4 3h1v1H4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-profile-edit-btn, .hub-profile-settings-btn) {
+  border-radius: 0;
+  background:
+    linear-gradient(var(--xm-wall-2), var(--xm-wall-2)) 50% 50% / calc(100% - 2 * var(--xm-s)) 100% no-repeat border-box,
+    linear-gradient(var(--xm-wall-2), var(--xm-wall-2)) 50% 50% / 100% calc(100% - 2 * var(--xm-s)) no-repeat border-box;
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-profile-edit-btn, .hub-profile-settings-btn):is(:hover, :focus-visible) {
+  background:
+    linear-gradient(#ffb54f, #ffb54f) 50% 50% / calc(100% - 2 * var(--xm-s)) 100% no-repeat border-box,
+    linear-gradient(#ffb54f, #ffb54f) 50% 50% / 100% calc(100% - 2 * var(--xm-s)) no-repeat border-box;
+  color: #2a1738;
+}
+
+/* Scene button: a small fir. */
+:root[data-hub-theme="xmas"] .hub-theme-btn > span:first-child {
+  border-color: transparent;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2323849a' d='M3 1h2v6H3M5 2h1v5H5M6 4h1v2H6'/%3E%3Cpath fill='%23fcf9ff' d='M2 2h1v5H2M3 2h1v1H3M1 4h3v1H1M0 6h2v1H0M6 6h2v1H6'/%3E%3Cpath fill='%237edcd9' d='M3 1h1v1H3M2 3h1v1H2M1 5h2v1H1M3 6h1v1H3'/%3E%3Cpath fill='%23542b55' d='M3 7h2v1H3'/%3E%3Cpath fill='%23ffe0ab' d='M3 0h2v1H3'/%3E%3C/svg%3E") 50% 50% / 100% 100% no-repeat border-box;
+  box-shadow: none;
+}
+
+/* The season flake on this button calls readers from the other themes; here they have arrived. */
+:root[data-hub-theme="xmas"] .hub-page .hub-theme-btn::after {
+  content: none;
+}
+
+/* Panels: a line, an edge and two steps at every corner, drawn outside the box so nothing inside moves. */
+:root[data-hub-theme="xmas"] :is(.resume-card, .hub-start, .novel-card, .hub-modal-card) {
+  --xm-frame:
+    0 calc(-1 * var(--xm-s)) var(--xm-line), 0 var(--xm-s) var(--xm-line), calc(-1 * var(--xm-s)) 0 var(--xm-line), var(--xm-s) 0 var(--xm-line),
+    0 0 0 var(--xm-s) var(--xm-edge),
+    0 calc(-2 * var(--xm-s)) var(--xm-edge), 0 calc(2 * var(--xm-s)) var(--xm-edge), calc(-2 * var(--xm-s)) 0 var(--xm-edge), calc(2 * var(--xm-s)) 0 var(--xm-edge);
+  border-color: var(--xm-wall);
+  border-radius: 0;
+  box-shadow: var(--xm-frame);
+}
+
+:root[data-hub-theme="xmas"] .novel-card {
+  --card-shadow-hover: var(--xm-frame);
+}
+
+/* Snow on the ledge of a panel: two ends and a stretch that repeats between them. */
+:root[data-hub-theme="xmas"] :is(.resume-card, .hub-start, .novel-card-wrapper)::before {
+  position: absolute;
+  top: calc(-7 * var(--xm-s));
+  right: calc(-3 * var(--xm-s));
+  left: calc(-3 * var(--xm-s));
+  z-index: 1;
+  height: calc(10 * var(--xm-s));
+  padding: 0 calc(8 * var(--xm-s));
+  content: "";
+  background:
+    var(--xm-snow-l) 0 0 / calc(9 * var(--xm-s)) 100% no-repeat border-box,
+    var(--xm-snow-r) 100% 0 / calc(9 * var(--xm-s)) 100% no-repeat border-box,
+    var(--xm-snow-m) var(--xm-drift, 0) 0 / calc(96 * var(--xm-s)) 100% repeat-x content-box;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper:nth-child(2n) {
+  --xm-drift: calc(-20 * var(--xm-s));
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper:nth-child(3n) {
+  --xm-drift: calc(-37 * var(--xm-s));
+}
+
+/* Signs: the lines and headings that hang on the picture. */
+:root[data-hub-theme="xmas"] :is(.hub-title-group p, .hub-library-head h2, .hub-window-label) {
+  border-radius: 0;
+  background: rgb(var(--hub-pool) / var(--hub-pool-a));
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] :is(.hub-title-group p, .hub-library-head h2) {
+  box-shadow:
+    0 0 0 6px var(--xm-wall),
+    0 calc(-1 * var(--xm-s)) 0 6px var(--xm-edge), 0 var(--xm-s) 0 6px var(--xm-edge), calc(-1 * var(--xm-s)) 0 0 6px var(--xm-edge), var(--xm-s) 0 0 6px var(--xm-edge);
+}
+
+:root[data-hub-theme="xmas"] .hub-window-label {
+  box-shadow: 0 calc(-1 * var(--xm-s)) var(--xm-edge), 0 var(--xm-s) var(--xm-edge), calc(-1 * var(--xm-s)) 0 var(--xm-edge), var(--xm-s) 0 var(--xm-edge);
+}
+
+:root[data-hub-theme="xmas"] .hub-library-head {
+  transform: translateY(calc(-4 * var(--xm-s)));
+}
+
+/* Shelf: every story is a save slot. The cover stays as painted; the frame lights up when it is chosen. */
+:root[data-hub-theme="xmas"] .novel-card {
+  --card-media-shade: none;
+  --card-seal-ink: #1c1836;
+}
+
+:root[data-hub-theme="xmas"] .novel-card:is(:hover, :focus-visible, :active),
+:root[data-hub-theme="xmas"] .novel-card-wrapper[data-chosen] .novel-card {
+  --xm-line: #ffb54f;
+}
+
+:root[data-hub-theme="xmas"] .novel-card.is-upcoming:hover {
+  --xm-line: var(--xm-soft);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper:has(.novel-card:is(:hover, :focus-visible):not(.is-upcoming, .is-disabled))::before {
+  transform: translateY(-4px);
+}
+
+:root[data-hub-theme="xmas"][data-hub-motion="full"] .novel-card:is(:hover, :focus-visible) .novel-card-media img {
+  animation: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card.is-disabled .novel-card-media {
+  filter: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-body {
+  background:
+    linear-gradient(var(--xm-edge), var(--xm-edge)) 0 0 / 100% var(--xm-s) no-repeat,
+    linear-gradient(var(--xm-line), var(--xm-line)) 0 var(--xm-s) / 100% var(--xm-s) no-repeat;
+}
+
+:root[data-hub-theme="xmas"] .novel-card.is-disabled .novel-card-title {
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-footer {
+  background: repeating-linear-gradient(90deg, var(--xm-line) 0 var(--xm-s), transparent 0 calc(3 * var(--xm-s))) 0 8px / 100% var(--xm-s) no-repeat;
+  color: var(--card-accent-ink);
+}
+
+:root[data-hub-theme="xmas"] .novel-card:is(:hover, :focus-visible) .novel-card-action {
+  color: var(--xm-text);
+}
+
+/* States: new is red, being read is lamp amber, finished is ice with a star, coming soon is a sealed parcel. */
+:root[data-hub-theme="xmas"] .novel-card-state {
+  --xm-chip: #c42c46;
+  background: var(--xm-chip);
+  box-shadow: 0 -2px var(--xm-chip), 0 2px var(--xm-chip), -6px 0 var(--xm-chip), 6px 0 var(--xm-chip);
+  color: #ffffff;
+}
+
+:root[data-hub-theme="xmas"] .has-progress .novel-card-state {
+  --xm-chip: #ffb54f;
+  color: #2a1738;
+}
+
+:root[data-hub-theme="xmas"] [data-card-finished] .novel-card-state {
+  --xm-chip: #7edcd9;
+  color: #1c1836;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper .novel-card:is(.is-upcoming, .is-disabled) .novel-card-body::before,
+:root[data-hub-theme="xmas"] [data-card-finished] .novel-card-body::before {
+  position: absolute;
+  top: -12px;
+  right: 22px;
+  width: 36px;
+  height: 36px;
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M4 0h1v8H4M3 1h3v2H3M0 3h9v2H0M1 5h7v3H1M1 8h3v1H1M5 8h3v1H5'/%3E%3Cpath fill='%23ffe0ab' d='M4 1h1v6H4M3 3h1v4H3M1 4h2v1H1M2 5h1v3H2M5 7h1v1H5'/%3E%3Cpath fill='%23ffb54f' d='M5 3h1v4H5M6 4h1v4H6M7 4h1v1H7M3 7h1v1H3'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper .novel-card.is-upcoming .novel-card-body::before {
+  background-image: var(--xm-gift);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper .novel-card.is-disabled .novel-card-body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M2 0h5v9H2M1 1h7v8H1M0 3h9v6H0'/%3E%3Cpath fill='%23ffb54f' d='M2 4h5v1H2M2 5h1v3H2M3 5h1v1H3M5 5h2v1H5M6 6h1v2H6M3 7h3v1H3'/%3E%3Cpath fill='%238da4d6' d='M2 1h5v1H2M2 2h1v1H2M6 2h1v1H6'/%3E%3Cpath fill='%23f7a688' d='M7 4h1v4H7'/%3E%3Cpath fill='%23ffe0ab' d='M1 4h1v4H1'/%3E%3C/svg%3E");
+}
+
+/* The bar of a story being read, in eight-pixel cells. */
+:root[data-hub-theme="xmas"] .novel-card-progress {
+  box-shadow: 0 -9px var(--card-progress-track), 0 -3px var(--card-progress-track), 0 -6px var(--card-progress-track);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-progress span {
+  background: #ffb54f;
+  box-shadow: 0 -3px #ffb54f, 0 -5px #ffe0ab;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-progress::after {
+  position: absolute;
+  inset: -5px 0 0;
+  content: "";
+  background: repeating-linear-gradient(90deg, transparent 0 16px, var(--card-progress-track) 0 20px);
+}
+
+/* The arrow that points at a picked story. */
+:root[data-hub-theme="xmas"] .novel-card-wrapper[data-chosen]::after {
+  position: absolute;
+  bottom: calc(100% + 4 * var(--xm-s));
+  left: calc(50% - 22px);
+  z-index: 2;
+  width: 44px;
+  height: 40px;
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M3 0h5v8H3M0 3h11v2H0M1 5h9v1H1M2 6h7v1H2M4 8h3v1H4M5 9h1v1H5'/%3E%3Cpath fill='%23ffb54f' d='M5 1h2v7H5M7 4h2v2H7M5 8h1v1H5'/%3E%3Cpath fill='%23ffe0ab' d='M4 1h1v7H4M1 4h3v1H1M2 5h2v1H2M3 6h1v1H3'/%3E%3Cpath fill='%23f7a688' d='M9 4h1v1H9M8 5h1v1H8M7 6h1v1H7M6 7h1v1H6'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .upcoming-seal {
+  font-size: 0;
+  letter-spacing: 0;
+  text-shadow: none;
+  text-transform: none;
+}
+
+:root[data-hub-theme="xmas"] .upcoming-seal::before {
+  width: auto;
+  height: auto;
+  content: var(--card-seal-text) / "";
+  background: #b9cdee;
+  box-shadow:
+    0 0 0 6px #b9cdee,
+    0 -4px 0 6px #1c1836, 0 4px 0 6px #1c1836, -4px 0 0 6px #1c1836, 4px 0 0 6px #1c1836;
+  font-size: 0.95rem;
+}
+
+:root[data-hub-theme="xmas"] .upcoming-seal::after {
+  content: none;
+}
+
+/* Dialogs. */
+:root[data-hub-theme="xmas"] .hub-page .hub-modal-overlay {
+  background: var(--modal-overlay);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker {
+  background: rgb(28 24 54 / 0.35);
+}
+
+:root[data-hub-theme="xmas"] .hub-modal-card {
+  --modal-ornament: var(--xm-snow-m) 0 calc(-5 * var(--xm-s)) / calc(96 * var(--xm-s)) calc(10 * var(--xm-s)) repeat-x;
+  scrollbar-color: var(--xm-line) var(--xm-wall);
+}
+
+/* A short screen has no room between the edge and the title. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-hub-theme="xmas"] .hub-modal-card {
+    --modal-ornament: none;
+  }
+}
+
+:root[data-hub-theme="xmas"] .modal-header {
+  border-color: transparent;
+  background: linear-gradient(var(--xm-line), var(--xm-line)) 0 100% / 100% var(--xm-s) no-repeat border-box;
+}
+
+:root[data-hub-theme="xmas"] .hub-picker-foot {
+  border-color: transparent;
+  background: linear-gradient(var(--xm-line), var(--xm-line)) 0 0 / 100% var(--xm-s) no-repeat border-box, var(--xm-wall);
+}
+
+:root[data-hub-theme="xmas"] .hub-picker-motion {
+  border-color: var(--xm-line);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.modal-form-group input, .hub-picker-option, .hub-picker-versions) {
+  --xm-rim: var(--xm-line);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .modal-form-group input {
+  --xm-face: var(--xm-wall-2);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .modal-form-group input::placeholder {
+  color: var(--xm-soft);
+  opacity: 1;
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option:is(:hover, :has(input:checked)) {
+  --xm-face: var(--xm-wall-2);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option:has(input:checked) {
+  --xm-rim: var(--xm-mark);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option input {
+  appearance: none;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--xm-dot, transparent), var(--xm-dot, transparent)) 50% 50% / 6px 6px no-repeat,
+    linear-gradient(var(--xm-wall), var(--xm-wall)) 50% 50% / 14px 14px no-repeat,
+    linear-gradient(var(--xm-soft), var(--xm-soft)) 50% 50% / 14px 18px no-repeat,
+    linear-gradient(var(--xm-soft), var(--xm-soft)) 50% 50% / 18px 14px no-repeat;
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option input:checked {
+  --xm-dot: var(--xm-mark);
+}
+
+:root[data-hub-theme="xmas"] :is(
+  .hub-theme-swatch, .hub-picker-versions label, .modal-form-group button, .modal-body [data-profiles-list] > div,
+  .hub-picker-motion button > span:first-child, .hub-world-label),
+:root[data-hub-theme="xmas"] .hub-picker-motion button > span:first-child::after {
+  border-radius: 0;
+}
+
+/* The end of the page: a bank of snow with somebody on it. */
+:root[data-hub-theme="xmas"] .hub-footer::before {
+  position: absolute;
+  inset: 68px calc(50% - 50vw) 0;
+  content: "";
+  background: linear-gradient(var(--xm-edge), var(--xm-edge)) 0 0 / 100% calc(2 * var(--xm-s)) no-repeat, var(--xm-wall);
+  box-shadow: 0 2px var(--xm-wall);
+}
+
+:root[data-hub-theme="xmas"] .hub-footer::after {
+  position: absolute;
+  top: 0;
+  right: calc(50% - 50vw);
+  left: calc(50% - 50vw);
+  height: 76px;
+  content: "";
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M4 0h4v12H4'/%3E%3Cpath fill='%23fcf9ff' d='M4 3h4v1H4M3 4h1v2H3M5 4h2v9H5M8 4h1v1H8M4 5h4v4H4M2 8h2v5H2M7 8h2v5H7M4 10h1v1H4M4 12h1v1H4'/%3E%3Cpath fill='%23b9cdee' d='M8 5h1v1H8M7 6h1v1H7M9 8h1v5H9M8 12h1v2H8M3 13h5v1H3'/%3E%3Cpath fill='%23d23a50' d='M3 2h6v1H3M3 7h6v1H3M6 8h1v2H6'/%3E%3Cpath fill='%23542b55' d='M0 8h1v1H0M11 8h1v1H11M1 9h1v1H1M10 9h1v1H10'/%3E%3Cpath fill='%23ffb54f' d='M5 5h2v1H5'/%3E%3C/svg%3E") calc(50% + min(26vw, 380px)) calc(100% - 5 * var(--xm-s)) / calc(12 * var(--xm-s)) calc(14 * var(--xm-s)) no-repeat,
+    var(--xm-snow-m) 50% 100% / calc(96 * var(--xm-s)) calc(10 * var(--xm-s)) repeat-x;
+  pointer-events: none;
+}
+
+@media (max-width: 780px) {
+  :root[data-hub-theme="xmas"] .hub-footer::before {
+    top: 52px;
+  }
+
+  :root[data-hub-theme="xmas"] .hub-footer::after {
+    height: 58px;
+  }
+}
+
+/* Swatch in the picker: a lit cabin under the moon. */
+.hub-theme-swatch[data-swatch="xmas"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23fcf9ff' d='M0 1h18v11H0'/%3E%3Cpath fill='%23443f7c' d='M0 0h18v1H0M0 1h2v3H0M3 1h8v2H3M11 1h1v1H11M14 1h2v3H14M16 1h2v1H16M2 2h3v2H2M13 2h1v2H13M6 3h5v1H6M16 3h2v1H16'/%3E%3Cpath fill='%235a5f9f' d='M0 4h12v1H0M14 4h4v4H14M0 5h5v1H0M10 5h4v1H10M0 6h1v2H0M11 6h3v1H11M12 7h2v2H12M11 8h1v1H11'/%3E%3Cpath fill='%2323849a' d='M2 5h1v5H2M17 5h1v5H17M1 6h1v4H1M3 6h1v1H3M16 6h1v4H16M15 7h1v3H15M0 8h4v1H0M14 8h1v2H14M3 9h1v1H3'/%3E%3Cpath fill='%23994a70' d='M4 8h7v3H4'/%3E%3Cpath fill='%23ffb54f' d='M5 9h2v2H5'/%3E%3Cpath fill='%23542b55' d='M2 10h1v1H2M15 10h2v1H15'/%3E%3Cpath fill='%23d23a50' d='M9 9h1v2H9'/%3E%3C/svg%3E") 50% 50% / cover no-repeat border-box;
+}
+
+/* The opening. The first screen belongs to the picture: a float without width reaches from the first line of the shell to
+   the foot of the small viewport, and the overture clears it, so it ends there whatever stands above and however it wraps. */
+:root[data-hub-theme="xmas"] .hub-shell::before {
+  float: left;
+  height: calc(100svh - var(--hub-shell-pt));
+  content: "";
+}
+
+:root[data-hub-theme="xmas"] .hub-overture {
+  position: relative;
+  margin-bottom: calc(12 * var(--xm-s));
+}
+
+:root[data-hub-theme="xmas"] .hub-overture::after {
+  display: block;
+  clear: both;
+  content: "";
+}
+
+/* The tagline's sign is as wide as its words, so the sky beside it stays open. */
+:root[data-hub-theme="xmas"] .hub-title-group p {
+  width: fit-content;
+}
+
+:root[data-hub-theme="xmas"] .hub-overture::before {
+  position: absolute;
+  bottom: calc(5 * var(--xm-s));
+  left: calc(50% - 6.5 * var(--xm-s));
+  width: calc(13 * var(--xm-s));
+  height: calc(9 * var(--xm-s));
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1836' d='M0 0h4v4H0M9 0h4v4H9M2 2h3v4H2M8 2h3v4H8M4 3h2v5H4M7 3h2v5H7M1 4h11v1H1M3 6h7v1H3M5 8h3v1H5'/%3E%3Cpath fill='%23fcf9ff' d='M1 1h2v2H1M10 1h2v2H10M2 2h2v2H2M9 2h2v2H9M3 3h2v2H3M8 3h2v2H8M4 4h2v2H4M7 4h2v2H7M5 5h3v2H5M6 7h1v1H6'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-hub-theme="xmas"][data-hub-motion="full"] .hub-overture::before {
+    animation: xm-cue 3s step-end infinite;
+  }
+}
+
+@keyframes xm-cue {
+  0% {
+    transform: translateY(0);
+  }
+
+  60% {
+    transform: translateY(var(--xm-s));
+  }
+
+  80% {
+    transform: translateY(0);
+  }
+}
+
+/* Forced colours and high contrast: the real title on a plain ground, no ornaments. */
+@media (forced-colors: active), (prefers-contrast: more) {
+  :root[data-hub-theme="xmas"] .hub-title-group h1 {
+    background: rgb(var(--hub-pool));
+    color: var(--hub-title-solid);
+  }
+
+  :root[data-hub-theme="xmas"] :is(.hub-title-group, .hub-footer, .novel-card-wrapper)::after,
+  :root[data-hub-theme="xmas"] :is(.resume-card, .hub-start, .novel-card-wrapper, .hub-profile-widget, .hub-pick-btn)::before {
+    content: none;
+  }
+}

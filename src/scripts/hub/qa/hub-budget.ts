@@ -27,9 +27,12 @@ const KB = 1024;
 // it also carries output-core and calendar-core, which chrome's lazy modules share, and the scene-runtime the kit wraps.
 // Raised to 15 on 2026-11-25 for world-core (night clock, daily weather, event director), which all five scenes share.
 // chromeKb 10.25 (was 10) since 2026-12-22: the canal shares the page model and the bus, which splits them into chunks of their own.
-const LIMITS = { sceneKb: 30, liveKb: 45, sharedKb: 15, chromeKb: 10.25, bridgeKb: 1.4, themeCssKb: 5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
-/** Scene module per theme. */
+// chromeKb 10.5 and bridgeKb 1.65 (was 1.4) since 2026-12-25: the season gate, which both of them ask which theme is open.
+// seasonCssKb 6.5: a seasonal theme may redraw the whole interface; the December town keeps its pixel drawings in the sheet.
+const LIMITS = { sceneKb: 30, liveKb: 45, sharedKb: 15, chromeKb: 10.5, bridgeKb: 1.65, themeCssKb: 5, seasonCssKb: 6.5, themeCssTargetKb: 3.5, pageCssGrowthKb: 20 };
+/** Drawn scene module per theme; the December town has only its live one. */
 const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
+  xmas: [],
   "pages-stars": ["library-scene"],
   skyglass: ["skyglass-scene"],
   constellation: ["lightfall-scene"],
@@ -38,6 +41,7 @@ const SCENE_MODULES: Record<HubThemeKey, readonly string[]> = {
 };
 /** Chunks of each theme's live scene: the module itself, then what it starts as a worker. */
 const LIVE_MODULES: Record<HubThemeKey, readonly [string, ...string[]]> = {
+  xmas: ["town-voyage"],
   "pages-stars": ["library-voyage"],
   skyglass: ["skyglass-voyage"],
   constellation: ["constellation-voyage", "silk-worker"],
@@ -140,7 +144,7 @@ async function main(): Promise<number> {
   const chromeClosure = new Set(chromeEntries.flatMap((f) => [...chunks.closure(f)]));
   if (!chromeEntries.length) notes.push("no index.astro module script in the page: the chrome entry is not built yet");
 
-  const scenes = HUB_THEMES.map((row) => {
+  const scenes = HUB_THEMES.filter((row) => SCENE_MODULES[row.key].length > 0).map((row) => {
     const module = SCENE_MODULES[row.key].find((name) => files.some((f) => f.startsWith(`${name}.`)));
     const entry = module ? files.find((f) => f.startsWith(`${module}.`)) : undefined;
     return { key: row.key, module: module ?? null, entry: entry ?? null, closure: entry ? chunks.closure(entry) : new Set<string>() };
@@ -194,7 +198,8 @@ async function main(): Promise<number> {
     const path = `src/styles/_shared/hub-themes/${row.key}.css`;
     if (!existsSync(path)) return { key: row.key, path, gzipKb: null as number | null, target: null as boolean | null };
     const size = kb(gz(minifyCss(readFileSync(path, "utf8"))));
-    if (size > LIMITS.themeCssKb) failures.push(`${row.key}.css ${size} KB > ${LIMITS.themeCssKb} KB`);
+    const limit = row.season ? LIMITS.seasonCssKb : LIMITS.themeCssKb;
+    if (size > limit) failures.push(`${row.key}.css ${size} KB > ${limit} KB`);
     return { key: row.key, path, gzipKb: size, target: size <= LIMITS.themeCssTargetKb };
   });
 

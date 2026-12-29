@@ -1,7 +1,7 @@
 // The picker's theme switch (spec 2.14 step 5, 2.16, 8.3 item 1), loaded with the picker:
 // the stored override, scene preload and the view-transition swap.
 
-import { OVERRIDE_KEY, V1_KEY, lowerFirst, themeByKey, weeklyTheme } from "../theme-core.mjs";
+import { OVERRIDE_KEY, SEASON_KEY, V1_KEY, lowerFirst, resolveTheme, themeByKey } from "../theme-core.mjs";
 import { emit } from "./bus";
 import { callGlobal, isStill, readLocal, writeLocal } from "./chrome-dom";
 import { activeThemeKey, beginSwitch, bridge, cleanupScenes, clearSwitch, isCurrentSwitch, isNavigating } from "./chrome-theme";
@@ -9,6 +9,7 @@ import type { BindOptions, HubThemeKey, PageModel } from "./types";
 
 /** Picker choice kept for this page session when storage cannot be written. */
 let sessionChoice: HubThemeKey | null = null;
+let sessionSeason: HubThemeKey | null = null;
 
 const PRELOAD_CAP_MS = 300;
 
@@ -49,14 +50,22 @@ function applyRootTheme(key: HubThemeKey): void {
 
 /** The picker's current choice: a stored or session override, else "auto". */
 export function currentChoice(): HubThemeKey | "auto" {
-  const stored = themeByKey(readLocal(OVERRIDE_KEY));
-  if (stored?.enabled) return stored.key;
-  return sessionChoice ?? "auto";
+  const { key, source } = resolveTheme({
+    stored: readLocal(OVERRIDE_KEY),
+    seasonal: readLocal(SEASON_KEY) ?? sessionSeason,
+    session: sessionChoice,
+    nowMs: Date.now(),
+  });
+  return source === "season" || source === "weekly" ? "auto" : key;
 }
 
-/** Writes the override (null = automatic). The bridge keeps its own session copy when present. */
+/**
+ * Writes the override (null = automatic), or the season's own key for a seasonal theme, which leaves the
+ * override for the days after it. The bridge keeps its own session copy when present.
+ */
 export function persistChoice(choice: HubThemeKey | "auto"): void {
   const key = choice === "auto" ? null : choice;
+  const seasonal = themeByKey(key)?.season ? key : null;
   const api = bridge();
   if (typeof api?.set === "function") {
     try {
@@ -65,14 +74,16 @@ export function persistChoice(choice: HubThemeKey | "auto"): void {
       console.error(error);
     }
   } else {
-    writeLocal(OVERRIDE_KEY, key);
+    writeLocal(SEASON_KEY, seasonal);
+    if (!seasonal) writeLocal(OVERRIDE_KEY, key);
   }
-  sessionChoice = key;
+  sessionSeason = seasonal;
+  if (!seasonal) sessionChoice = key;
 }
 
-/** The theme a choice resolves to now: the chosen key, or this week's theme. */
+/** The theme a choice resolves to now: the chosen key, or the automatic theme. */
 export function choiceTheme(choice: HubThemeKey | "auto", nowMs = Date.now()): HubThemeKey {
-  return choice === "auto" ? weeklyTheme(nowMs) : choice;
+  return choice === "auto" ? resolveTheme({ nowMs }).key : choice;
 }
 
 function setWipeOrigin(page: PageModel | null): void {

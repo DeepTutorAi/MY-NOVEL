@@ -1,0 +1,114 @@
+---
+// The December town (key "xmas"), open from 15 December to 2 January. It has only a live scene; until that
+// one runs, and for small screens and still readers, a picture in the style sheet stands on [data-town-still].
+import "../../styles/_shared/hub-themes/xmas.css";
+---
+
+<div class="hub-sky hub-sky-xmas" data-hub-sky="xmas" aria-hidden="true">
+  <div data-town-still></div>
+</div>
+
+<script is:inline>
+  // html[data-when]: the part of the Thai day (UTC+7) the town is painted for.
+  (() => {
+    const set = () => {
+      if (!document.querySelector('[data-hub-sky="xmas"]')) return;
+      const hour = new Date(Date.now() + 25200000).getUTCHours();
+      document.documentElement.dataset.when = hour < 6 || hour > 18 ? "night" : hour < 16 ? "morning" : "evening";
+    };
+    set();
+    if (window.__townWhen) return;
+    window.__townWhen = setInterval(set, 30000);
+    document.addEventListener("visibilitychange", set);
+    document.addEventListener("astro:after-swap", set);
+  })();
+</script>
+
+<style>
+  /* The plain sky of the hour, until the first picture of the town. */
+  .hub-sky-xmas {
+    background: linear-gradient(180deg, #3a4a90 0%, #4b61a6 40%, #617dbb 72%, #2d2852 100%);
+  }
+
+  :global(html[data-when="morning"]) .hub-sky-xmas {
+    background: linear-gradient(180deg, #6cabe2 0%, #8cc4ee 40%, #b4dcf5 72%, #dce9fa 100%);
+  }
+
+  :global(html[data-when="evening"]) .hub-sky-xmas {
+    background: linear-gradient(180deg, #4a4590 0%, #8158a6 40%, #d8709a 72%, #523f82 100%);
+  }
+
+  [data-town-still],
+  [data-town-still] :global(img),
+  .hub-sky-xmas :global(canvas[data-voyage]) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  [data-town-still] :global(img) {
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 2400ms ease;
+  }
+
+  .hub-sky-xmas :global(canvas[data-voyage]) {
+    opacity: 0;
+    transition: opacity 1400ms ease;
+  }
+
+  [data-town-still] :global(img[data-shown]),
+  .hub-sky-xmas :global(canvas[data-voyage][data-shown]) {
+    opacity: 1;
+  }
+
+  :global(html[data-hub-motion="still"]) .hub-sky-xmas :global(:is(img, canvas)) {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hub-sky-xmas :global(:is(img, canvas)) {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { bindScene } from "../../scripts/hub/voyage/two-versions";
+  import type { Stills } from "../../scripts/hub/voyage/town/stills";
+  import { on } from "../../scripts/hub/world/bus";
+
+  const html = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let stills: Stills | null = null;
+
+  /** Where the live scene does not run, the town is shown in still pictures. */
+  const showStills = async () => {
+    const { startStills } = await import("../../scripts/hub/voyage/town/stills");
+    const sky = document.querySelector<HTMLElement>('[data-hub-sky="xmas"]');
+    const frame = sky?.querySelector<HTMLElement>("[data-town-still]");
+    if (!sky || !frame) return;
+    if (stills?.frame === frame) return stills.check();
+    stills?.stop();
+    stills = startStills(frame, {
+      wanted: () => html.dataset.hubTheme === "xmas" && !sky.querySelector("canvas[data-voyage]"),
+      calm: () => reduce.matches || html.dataset.hubMotion === "still",
+    });
+  };
+  on("hub:scene", ({ key, status }) => {
+    if (key !== "xmas") return;
+    if (status === "ready") stills?.check();
+    else void showStills();
+  });
+
+  bindScene({
+    key: "xmas",
+    container: "xmas-bg-container",
+    name: "XmasBg",
+    live: () => import("../../scripts/hub/voyage/town/town-voyage"),
+    poster: true,
+  });
+</script>

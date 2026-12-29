@@ -2,7 +2,8 @@
 // chrome-picker.ts on first use. Opening, closing, live preview and preload, the choice
 // between a theme's two scenes, and the delayed, rate-limited switch. Escape, focus trap, inert and hub:modal belong to dialogs.ts.
 
-import { themeByKey, weeklyTheme } from "../theme-core.mjs";
+import { seasonOpen, themeByKey } from "../theme-core.mjs";
+import { on } from "./bus";
 import { disposeAll, listen, type Off } from "./chrome-dom";
 import { setupMotionSwitch } from "./chrome-motion-switch";
 import { choiceTheme, currentChoice, keepsV1, persistChoice, persistV1, preloadTheme, switchTheme } from "./chrome-switch";
@@ -14,7 +15,12 @@ type Choice = HubThemeKey | "auto";
 const APPLY_DELAY_MS = 400;
 const SWITCH_GAP_MS = 1000;
 
-const toChoice = (value: string): Choice | null => (value === "auto" ? "auto" : (themeByKey(value)?.key ?? null));
+/** The choice an option stands for; null for a theme whose season is over. */
+const toChoice = (value: string): Choice | null => {
+  const row = themeByKey(value);
+  if (row) return seasonOpen(row, Date.now()) ? row.key : null;
+  return value === "auto" ? "auto" : null;
+};
 
 /** Place name of a theme, read from its server-rendered picker option. */
 function placeName(picker: HTMLElement, key: HubThemeKey): string {
@@ -72,7 +78,7 @@ export function createPickerSheet(picker: HTMLElement, triggers: readonly HTMLBu
 
   const fillAutoPlace = () => {
     const slot = picker.querySelector<HTMLElement>("[data-hub-auto-place]");
-    if (slot) slot.textContent = placeName(picker, weeklyTheme(Date.now()));
+    if (slot) slot.textContent = placeName(picker, choiceTheme("auto"));
   };
 
   const apply = () => {
@@ -85,6 +91,7 @@ export function createPickerSheet(picker: HTMLElement, triggers: readonly HTMLBu
       return;
     }
     pending = null;
+    if (!toChoice(choice)) return;
     const target = choiceTheme(choice);
     const v1 = wantsV1(target);
     if (target !== activeThemeKey() || v1 !== keepsV1(target)) lastSwitchAt = performance.now();
@@ -158,6 +165,10 @@ export function createPickerSheet(picker: HTMLElement, triggers: readonly HTMLBu
       scheduleApply(choice);
     }),
     listen(document, "astro:before-preparation", close),
+    // The page has just left a theme that closed: its option is gone from the sheet.
+    on("hub:theme", ({ previous }) => {
+      if (previous && !toChoice(previous)) close();
+    }),
   );
 
   return {
@@ -165,7 +176,7 @@ export function createPickerSheet(picker: HTMLElement, triggers: readonly HTMLBu
     dispose() {
       disposeAll(offs);
       window.clearTimeout(applyTimer);
-      if (pending !== null) {
+      if (pending !== null && toChoice(pending)) {
         const key = choiceTheme(pending);
         persistV1(key, wantsV1(key));
         persistChoice(pending);

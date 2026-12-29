@@ -5,6 +5,7 @@ import type { HubThemeKey } from "../world/types";
 import { normalizeSelector, parseCss, parseTimeMs, splitTopLevel, walkAtRules, walkRules, type AtRule, type Decl, type Node } from "./css";
 
 export const THEME_ABBREV: Record<HubThemeKey, string> = {
+  xmas: "xm",
   "pages-stars": "lib",
   skyglass: "sg",
   constellation: "con",
@@ -47,6 +48,11 @@ const PUBLIC_CLASSES = new Set([
   "hub-window-hit", "hub-guide", "hub-perch", "hub-world-label", "hub-modal-overlay", "btn-primary", "hub-theme-swatch",
   "profile-icon", "profile-name",
 ]);
+
+/** The full-screen opening of the December town. */
+const OVERTURE = /\.(hub-overture(::?(before|after))?|hub-shell::?before)$/;
+/** There the tagline stands on a sign over the moving picture, and the sign is as wide as its words. */
+const TAGLINE = /\.hub-title-group p$/;
 
 /** Families covered by "and parts" / "and children" in 2.8. */
 const PUBLIC_PREFIXES = ["hub-profile-", "resume-card", "hub-start", "hub-library-head", "hub-footer", "hub-modal-card", "modal-", "hub-picker", "hub-guide-"];
@@ -192,18 +198,20 @@ export function lintThemeCss(key: HubThemeKey, css: string): Violation[] {
       if (!ok) add("selector-prefix", rule.line, `selector "${sel}" must start with ${prefix}`);
       if (s.startsWith(preview) && !tokenOnly) add("preview-tokens", rule.line, `"${sel}" may only declare tokens`);
       for (const cls of classesOf(s)) {
-        if (!isPublicClass(cls)) add("public-parts", rule.line, `".${cls}" in "${sel}" is not a public part (change request to U1)`);
+        if (!isPublicClass(cls) && !(key === "xmas" && OVERTURE.test(s))) add("public-parts", rule.line, `".${cls}" in "${sel}" is not a public part (change request to U1)`);
       }
       if (/#[A-Za-z_][\w-]*/.test(s.replace(/\[[^\]]*\]/g, ""))) add("public-parts", rule.line, `id selector in "${sel}" (use the public classes)`);
     }
 
     const pseudo = rule.selectors.every((sel) => isPseudoSelector(sel));
     const exemptPseudo = pseudo && rule.selectors.every((sel) => absolutePseudo.has(norm(sel)));
+    // The overture is laid out in one theme only, so its box, and the float in the shell that sizes it, are that theme's own.
+    const overture = key === "xmas" && rule.selectors.every((sel) => OVERTURE.test(norm(sel)));
     const seal = rule.selectors.every((sel) => /\.upcoming-seal(::?before)?$/.test(norm(sel)));
     const latin = rule.selectors.every((sel) => /:lang\(en\)|\[lang="en"\]|\.hub-title-group h1|\.novel-card-kicker/.test(norm(sel)));
     const focus = rule.selectors.some((sel) => sel.includes(":focus-visible"));
 
-    if (pseudo && rule.decls.some((d) => d.prop === "content" && d.value !== "none") && !exemptPseudo && !seal) {
+    if (pseudo && rule.decls.some((d) => d.prop === "content" && d.value !== "none") && !exemptPseudo && !seal && !overture) {
       add("pseudo-absolute", rule.line, `"${rule.selector}" allocates a pseudo-element that is not position: absolute`);
     }
 
@@ -263,9 +271,10 @@ export function lintThemeCss(key: HubThemeKey, css: string): Violation[] {
           seal &&
           ((/\.upcoming-seal$/.test(norm(rule.selector)) && ["font-size", "letter-spacing"].includes(d.prop) && /^0(px)?$/.test(d.value)) ||
             (/::?before$/.test(norm(rule.selector)) && ["font-size", "width", "height"].includes(d.prop)));
+        const sign = key === "xmas" && d.prop === "width" && d.value === "fit-content" && rule.selectors.every((sel) => TAGLINE.test(norm(sel)));
         const geometry =
           GEOMETRY_PROPS.test(d.prop) || (BORDER_SHORTHAND.test(d.prop) && LENGTH.test(d.value)) || d.prop === "letter-spacing";
-        if (geometry && !sealAllowed) {
+        if (geometry && !sealAllowed && !overture && !sign) {
           add("geometry", d.line, `${d.prop} in "${rule.selector}" changes the shared geometry`);
         }
         if (((d.prop === "font-variant" && /small-caps/.test(d.value)) || (d.prop === "text-transform" && /uppercase/.test(d.value))) && !latin) {

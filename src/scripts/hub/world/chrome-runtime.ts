@@ -42,8 +42,8 @@ function writeKicker(): void {
   const clock = document.querySelector<HTMLElement>("[data-hub-kicker] [data-hub-clock]");
   if (!clock) return;
   import("./calendar-core")
-    .then(({ thaiClockWords }) => {
-      if (clock.isConnected) clock.textContent = thaiClockWords(new Date());
+    .then(({ headerClock }) => {
+      if (clock.isConnected) clock.textContent = headerClock(document.documentElement.dataset.hubTheme);
     })
     .catch((error: unknown) => console.error(error));
 }
@@ -54,9 +54,9 @@ export function setupRuntime(page: PageModel): Off {
     writeResumeAccent(snapshot);
   };
   apply(page.getSnapshot());
-  writeKicker();
   const offs = [
     page.subscribe(apply),
+    on("hub:theme", writeKicker),
     on("hub:reading", () => writeResumeAccent(page.getSnapshot())),
   ];
   return () => {

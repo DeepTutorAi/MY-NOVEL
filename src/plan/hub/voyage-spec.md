@@ -515,3 +515,64 @@ graphics card, the drawn garden (v1) takes its place.
   `garden-renderer.ts` with `shaders/garden/`, `garden-moths.ts`, `garden-air.ts` (glow-worms, dust, pollen),
   `garden-play.ts` (the page), `garden-night-core.ts`.
 - Checks: `garden-core.test.ts`, and `gardenFlow` in `qa/mothlight-e2e.ts`, which `hub-e2e.ts` runs.
+
+## 10. The December town (`xmas`)
+
+A theme for the last days of the year, open from 15 December to 2 January by the Thai calendar. Its row in
+`theme-core.mjs` carries the season; outside it the theme is not in the picker, its address and a stored choice are
+ignored, and it never enters the weekly rotation. In season, readers on automatic get it, readers with a theme of their
+own keep that one and find the town first in the picker. Their earlier choice stays stored and holds again on
+3 January. A page that is open when the season ends leaves the theme by itself (`chrome-season.ts`).
+
+### 10.1 The picture
+
+A window into a small pixel-art town that lives by itself; nothing in it asks for a click. The home page opens on it:
+in this theme `.hub-overture` fills the first screen, and the shelf begins below. The view stays in one place for
+105 seconds, then melts into another place over seven. The tour is a function of the time, so every reader sees the
+same place at the same moment; places where something happens come up more often, and two appointments are kept: the
+station at seven on Christmas Eve, and the river bank at the turn of the year. There are sixteen places (`PLACES`).
+
+The town keeps Thai time (UTC+7) whatever the reader's own zone is. Morning, evening and night look different, lamps
+and windows follow the hour, the moon is the moon of the date, and the people have a day of their own: the old man
+under the bridge leaves in the morning, comes back at dusk, and spends the middle of the night asleep, by his fire or
+in company. Christmas and the turn of the year have scenes that happen once.
+
+### 10.2 One town, computed
+
+`town-core.ts` holds the town as pure functions of the time: `whereIs` (who is where and what they do), `circuitOn`
+(which lamps burn), `weatherAt`, `moonAt`, `tramAt`, `tourAt`. There is no state and no warm-up, so any moment can be
+drawn or tested directly. Everything that moves is a function of the same clock. A person is in one place at a time, and
+each place shows its part of their day: who sits by the fire at night has pushed the cart along the bank before.
+
+### 10.3 Paint
+
+Pictures hold paint numbers, not colours. `paints.ts` has one palette for each part of the day and mixes them by the
+minute, so a picture painted once is right at every hour. A pixel may have a second paint for when its lamp circuit is
+lit. Each place is a stack of planes on a plate of 560 x 307 art pixels; the planes are drawn at that size about fifteen
+times a second and laid together at the screen's fineness every frame, which keeps the art's pixels whole while the view
+sways. One art pixel is about 4 CSS pixels.
+
+The hollow under the bridge also has parts with moving light: they store how strongly each fire and the sky fall on every
+pixel, and the shader picks the paint for the lamps of the moment (`lit.frag.glsl`).
+
+### 10.4 A place
+
+A place is an art file and a module in `town/places/` that exports `place: PlaceModule`. `live(stage)` puts figures,
+smoke, snow and lights on the planes; `types.ts` describes everything it may use. To add one: name it in `PLACES`, let
+`interest` know when it is worth a visit, register it in `places/index.ts`, make its art file and its four stills. A
+place whose files cannot be loaded is left out of the tour for ten minutes; most often the network was away for a moment.
+
+### 10.5 Small screens, stillness and failure
+
+Phones, reduced motion, a pause and browsers without WebGL2 get still pictures of the same town (`stills.ts`): the
+place of the tour in one of four parts of the day, 480 x 290 pixels each. On a page that is kept still the first picture
+stays. `FOCUS` says which part of a picture a narrow window shows.
+
+### 10.6 Files
+
+- `public/assets/hub/voyage/town/`: `common.bin` (clouds, figures), one `.bin` for each place, `stills/`. The scripts
+  that paint and pack them are not in the repository.
+- `src/scripts/hub/voyage/town/`: `town-voyage.ts` (the scene), `tour.ts` (stays and changes), `town-core.ts`,
+  `paints.ts`, `stage.ts`, `town-renderer.ts` with `shaders/town/`, `art.ts`, `stills.ts`, `places/`.
+- Checks: the unit tests beside those files, and `qa/town-e2e.ts`, which sets the reader's clock and looks at the season's
+  edges, the change of places, the hours, phones and failures in a real browser.

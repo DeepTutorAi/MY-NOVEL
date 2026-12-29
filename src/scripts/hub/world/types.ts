@@ -24,7 +24,7 @@ export interface Vec {
 
 /* ------------------------------------------------------------------ registry */
 
-export type HubThemeKey = "pages-stars" | "skyglass" | "constellation" | "mothlight" | "firefly";
+export type HubThemeKey = "xmas" | "pages-stars" | "skyglass" | "constellation" | "mothlight" | "firefly";
 
 export interface HubThemeRow {
   key: HubThemeKey;
@@ -34,6 +34,8 @@ export interface HubThemeRow {
   container: string;
   themeColor: string;
   enabled: boolean;
+  /** First and last day ("MM-DD", Thai calendar) of the part of every year the theme is open in; always open without it. */
+  season?: readonly [from: string, to: string];
 }
 
 export interface RotationEpoch {
@@ -42,13 +44,15 @@ export interface RotationEpoch {
   order: readonly HubThemeKey[];
 }
 
-export type ThemeSource = "param" | "stored" | "session" | "weekly";
+export type ThemeSource = "param" | "stored" | "session" | "season" | "weekly";
 
 export interface ResolveInput {
   /** `?theme=` value, if any. */
   param?: string | null;
   /** Stored override, or null when absent or storage threw. */
   stored?: string | null;
+  /** Stored choice of the seasonal theme; it counts only while that season is open. */
+  seasonal?: string | null;
   /** In-memory override kept when storage threw on write. */
   session?: string | null;
   nowMs: number;

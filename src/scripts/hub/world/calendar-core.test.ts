@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { SYNODIC_DAYS, isoWeek, localDay, meteorShower, moonPhase, thaiClockWords } from "./calendar-core";
+import { SYNODIC_DAYS, headerClock, isoWeek, localDay, meteorShower, moonPhase, thaiClockWords } from "./calendar-core";
 
 const local = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -31,6 +31,16 @@ describe("moonPhase", () => {
     const a = moonPhase(new Date(Date.UTC(2026, 0, 1)));
     const b = moonPhase(new Date(Date.UTC(2026, 0, 1) + SYNODIC_DAYS * 86_400_000));
     assert.ok(daysOff(a, b) < 1e-6);
+  });
+});
+
+describe("headerClock", () => {
+  // Run with another TZ to see the difference; the browser test does it with a reader in Honolulu.
+  it("tells the reader's own hour, and Thai time in the December town", () => {
+    const evening = new Date("2026-12-24T19:00:00+07:00");
+    assert.equal(headerClock("xmas", evening), "หนึ่งทุ่ม");
+    assert.equal(headerClock("firefly", evening), thaiClockWords(evening));
+    assert.equal(headerClock(undefined, evening), thaiClockWords(evening));
   });
 });
 

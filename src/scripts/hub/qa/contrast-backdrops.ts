@@ -9,6 +9,7 @@ import * as firefly from "./themes/firefly";
 import * as mothlight from "./themes/mothlight";
 import * as pagesStars from "./themes/pages-stars";
 import * as skyglass from "./themes/skyglass";
+import * as xmas from "./themes/xmas";
 
 export interface ThemeBackdrops {
   /** Sky behind cards, panels and the page background, as opaque CSS colours. */
@@ -21,9 +22,12 @@ export interface ThemeBackdrops {
   coverEdges: readonly string[];
   /** Haze plate behind the title group (skyglass): how far it extends past the text box and its blur radius. */
   plate?: { extendPx: number; blurPx: number };
+  /** Other parts of the day (html[data-when]) of a theme whose tokens change with them. */
+  when?: Readonly<Record<string, ThemeBackdrops>>;
 }
 
 const declared: Record<HubThemeKey, ThemeBackdrops | undefined> = {
+  xmas: xmas.backdrops,
   "pages-stars": pagesStars.backdrops,
   skyglass: skyglass.backdrops,
   constellation: constellation.backdrops,

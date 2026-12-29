@@ -228,7 +228,8 @@ body.hub-page {
 #skyglass-bg-container,
 #constellation-bg-container,
 #mothlight-bg-container,
-#firefly-bg-container {
+#firefly-bg-container,
+#xmas-bg-container {
   display: none;
 }
 
@@ -237,6 +238,7 @@ body.hub-page {
 :root[data-hub-theme="constellation"] #constellation-bg-container,
 :root[data-hub-theme="mothlight"] #mothlight-bg-container,
 :root[data-hub-theme="firefly"] #firefly-bg-container,
+:root[data-hub-theme="xmas"] #xmas-bg-container,
 :root:not([data-hub-theme]) #pages-stars-bg-container {
   display: block;
 }
@@ -250,6 +252,7 @@ body.hub-page {
 :root[data-hub-theme="constellation"] [data-theme-only="constellation"],
 :root[data-hub-theme="mothlight"] [data-theme-only="mothlight"],
 :root[data-hub-theme="firefly"] [data-theme-only="firefly"],
+:root[data-hub-theme="xmas"] [data-theme-only="xmas"],
 :root:not([data-hub-theme]) [data-theme-only="pages-stars"] {
   display: revert;
 }
@@ -462,9 +465,32 @@ body.hub-page {
   :root[data-hub-theme="constellation"] .hub-theme-btn-place > [data-theme-only="constellation"],
   :root[data-hub-theme="mothlight"] .hub-theme-btn-place > [data-theme-only="mothlight"],
   :root[data-hub-theme="firefly"] .hub-theme-btn-place > [data-theme-only="firefly"],
+  :root[data-hub-theme="xmas"] .hub-theme-btn-place > [data-theme-only="xmas"],
   :root:not([data-hub-theme]) .hub-theme-btn-place > [data-theme-only="pages-stars"] {
     visibility: visible;
   }
+
+  /* Out of season its name takes no part in the width. */
+  :root:not([data-hub-season="xmas"]) .hub-theme-btn-place > [data-theme-only="xmas"] {
+    display: none;
+  }
+}
+
+/* A snowflake on the edge of the button while a season is open. */
+:root[data-hub-season="xmas"] .hub-theme-btn {
+  position: relative;
+}
+
+:root[data-hub-season="xmas"] .hub-theme-btn::after {
+  position: absolute;
+  top: -5px;
+  right: 10px;
+  width: 13px;
+  height: 13px;
+  background: var(--chip-ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: "";
+  pointer-events: none;
 }
 
 @media (max-width: 599.98px) {
@@ -814,6 +840,11 @@ body.hub-page {
 
 .hub-page .hub-window-hit:disabled {
   cursor: default;
+}
+
+/* The December town is watched, not played with. */
+:root[data-hub-theme="xmas"] :is(.hub-window-hit, #hub-hit-desc) {
+  display: none;
 }
 
 .hub-window-hit .hub-hit-label {
@@ -1648,6 +1679,10 @@ body.hub-page {
   display: grid;
 }
 
+:root:not([data-hub-season="xmas"]) [data-season-only="xmas"] {
+  display: none;
+}
+
 .hub-picker-versions {
   display: none;
 }
@@ -1889,6 +1924,10 @@ body.hub-page {
 
   :root[data-hub-switch="firefly"]:not([data-hub-wipe="off"])::view-transition-new(root) {
     mask-image: linear-gradient(to right, #000 calc(var(--hub-wipe) * 125% - 14%), transparent calc(var(--hub-wipe) * 125%));
+  }
+
+  :root[data-hub-switch="xmas"]:not([data-hub-wipe="off"])::view-transition-new(root) {
+    mask-image: linear-gradient(to bottom, #000 calc(var(--hub-wipe) * 130% - 20%), transparent calc(var(--hub-wipe) * 130%));
   }
 }
 

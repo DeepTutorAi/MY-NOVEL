@@ -1,7 +1,8 @@
 // Picks and mounts the scene of a theme that has two: v1, drawn on canvases, and v2, the GPU scene of
 // wide screens. The window, html[data-hub-v1] and the motion setting decide; a background component calls
 // this once and the theme switch talks to it through window.__bind<Name>. data-hub-v1 holds what the reader
-// chose, and the themes whose live scene could not run on this page.
+// chose, and the themes whose live scene could not run on this page. A theme may have v2 alone; its still
+// picture then stands wherever v1 would.
 
 import { emit, on } from "../world/bus";
 import type { BindOptions, HubSceneHandle, HubThemeKey } from "../world/types";
@@ -17,7 +18,8 @@ export interface VersionedScene {
   container: string;
   /** window.__bind<name>, __<name, first letter small>Cleanup, Initialized and Preload. */
   name: string;
-  drawn(): Promise<SceneModule>;
+  /** Left out by a theme with only the live scene; html[data-hub-v1] says nothing about it. */
+  drawn?(): Promise<SceneModule>;
   live(): Promise<SceneModule>;
   /** True where a picture in the style sheet stands in for the live scene, so still readers load no scene code. */
   poster: boolean;
@@ -52,18 +54,21 @@ export function bindScene(scene: VersionedScene): void {
   const desktop = matchMedia(CANAL_QUERY);
   const promises: Partial<Record<Kind, Promise<SceneModule>>> = {};
   let live: Live | null = null;
+  /** Set when the live scene of a theme without a drawn one could not run on this page. */
+  let failed = false;
   let pending: { root: HTMLElement; kind: Kind } | null = null;
 
   const keepsV1 = () => (html.dataset.hubV1 ?? "").split(" ").includes(scene.key);
   const isStill = () => reduce.matches || html.dataset.hubMotion === "still";
   const wanted = (v1 = keepsV1()): Kind => {
+    if (!scene.drawn) return failed || isStill() || !desktop.matches ? "poster" : "live";
     if (v1 || !desktop.matches) return "drawn";
     return scene.poster && isStill() ? "poster" : "live";
   };
 
   // One cached dynamic import per scene; a failed import is forgotten so the next bind or preload retries.
   const load = (kind: Exclude<Kind, "poster">) =>
-    (promises[kind] ??= (kind === "live" ? Promise.all([scene.live(), painted()]).then(([module]) => module) : scene.drawn()).catch((error: unknown) => {
+    (promises[kind] ??= (kind === "drawn" && scene.drawn ? scene.drawn() : Promise.all([scene.live(), painted()]).then(([module]) => module)).catch((error: unknown) => {
       delete promises[kind];
       throw error;
     }));
@@ -77,11 +82,12 @@ export function bindScene(scene: VersionedScene): void {
     win[`__${small}Initialized`] = false;
   };
 
-  /** The live scene cannot run here: the page keeps the drawn one until it loads anew or the reader asks for v2 again. */
+  /** The live scene cannot run here: the page keeps the drawn one, or the still picture, until it loads anew or the reader asks for v2 again. */
   const giveUp = () => {
     pending = null;
     live = null;
-    html.dataset.hubV1 = [html.dataset.hubV1, scene.key].filter(Boolean).join(" ");
+    if (scene.drawn) html.dataset.hubV1 = [html.dataset.hubV1, scene.key].filter(Boolean).join(" ");
+    else failed = true;
     // A scene that fails is still on its way out when it says so.
     queueMicrotask(rebind);
   };
@@ -95,7 +101,8 @@ export function bindScene(scene: VersionedScene): void {
     }
     const kind = wanted();
     // Pausing in the middle of the page freezes the frame on screen; a poster would show another place.
-    if (live?.kind === "live" && live.root === root && kind !== "drawn" && !(scene.poster && reduce.matches)) {
+    const keeps = scene.drawn ? kind !== "drawn" && !(scene.poster && reduce.matches) : kind === "live";
+    if (live?.kind === "live" && live.root === root && keeps) {
       if (isStill()) live.handle?.stop();
       else live.handle?.start();
       emit("hub:scene", { key: scene.key, status: isStill() ? "still" : "ready" });
