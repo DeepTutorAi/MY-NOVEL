@@ -1,0 +1,5 @@
+/* Only for the draft: the page still carries the library's markup, so its name and scene are swapped here. */
+@font-face { font-family: "Shippori Mincho B1"; font-weight: 600; src: url("/__font/shippori-mincho-b1-latin-600-normal.woff2"); }
+#pages-stars-bg-container, #pages-stars-bg-container .hub-sky { display: block !important; visibility: visible !important; }
+[data-hub-sky] canvas:not(#fusuma), [data-hub-window-canvas] { display: none !important; }
+[data-theme-only="pages-stars"] { display: inline !important; visibility: visible !important; }

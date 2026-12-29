@@ -1,0 +1,4 @@
+// node avif.cjs [quality colour] [quality light]: the sheets as 4:4:4 AVIF in the site's folder
+const sharp = require("sharp"); const fs = require("fs"); const out = require("path").join(__dirname, "../../../public/assets/hub/voyage/library/"); fs.mkdirSync(out, { recursive: true });
+const [qa = 72, qb = 66] = process.argv.slice(2).map(Number); const n = JSON.parse(fs.readFileSync("pack/hall.json")).sheets;
+(async () => { let sum = 0; await Promise.all(Array.from({ length: n }, (_, i) => [[`hall-${i}`, qa], [`hall-${i}-light`, qb]]).flat().map(async ([f, quality]) => { const info = await sharp(`pack/${f}.png`).avif({ quality, chromaSubsampling: "4:4:4", effort: 5 }).toFile(`${out}${f}.avif`); sum += info.size; console.log(f, Math.round(info.size / 1024), "KB"); })); fs.copyFileSync("pack/hall.json", out + "hall.json"); console.log("total", Math.round(sum / 1024), "KB"); })();

@@ -1,0 +1,8 @@
+[
+ {"place":"bridge","time":"28T06:30:00","s":4.5},{"place":"bridge","time":"28T06:48:50","s":6},{"place":"station","time":"28T07:14:52","s":6},{"place":"bakery","time":"28T07:40:00","s":4.5},
+ {"place":"room","time":"28T08:40:00","s":3.5},{"place":"toys","time":"28T10:01:44","s":4.5},{"place":"square","time":"28T12:00:00","s":4},{"place":"rink","time":"28T15:20:00","s":4.5},
+ {"place":"harbour","time":"28T16:56:00","s":4},{"place":"bridge","time":"28T17:11:16","s":6},{"place":"toys","time":"28T17:30:00","s":4.5},{"place":"soup","time":"28T17:44:20","s":4},
+ {"place":"stop","time":"28T18:19:50","s":5},{"place":"bridge","time":"28T18:40:00","s":5},{"place":"clock","time":"28T19:00:03","s":5},{"place":"house","time":"28T19:10:00","s":5},
+ {"place":"hill","time":"28T20:10:00","s":4},{"place":"roofs","time":"28T20:30:00","s":4},{"place":"room","time":"28T21:40:00","s":4.5},{"place":"bridge","time":"28T22:30:00","s":4},
+ {"place":"bridge","time":"26T00:30:00","s":6},{"place":"stop","time":"28T02:30:00","s":4},{"place":"bakery","time":"28T04:00:00","s":4.5},{"place":"quay","time":"01T00:00:40","s":9}
+]

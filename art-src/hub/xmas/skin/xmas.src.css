@@ -1,0 +1,752 @@
+/* December town: เมืองเล็กปลายธันวา, a limited winter theme. The interface is the menu of a small pixel game: stepped
+   frames, snow on the ledges, lit windows for buttons. Everything is flat paint in whole steps of --xm-s; nothing blurs.
+   Three moods share one set of rules: html[data-when] swaps the variables of the first three blocks and nothing else.
+   The drawings are data URIs built from small letter grids by art-src/hub/xmas/skin/build.py. */
+
+/* Mood: night (also the default), a blue town with warm windows. */
+:root[data-hub-theme="xmas"],
+.hub-page [data-hub-theme-preview="xmas"] {
+  --xm-ground: #1c1836;
+  --xm-edge: #1c1836;
+  --xm-line: #5a5f9f;
+  --xm-wall: #2d2852;
+  --xm-wall-2: #443f7c;
+  --xm-text: #fcf9ff;
+  --xm-soft: #b9cdee;
+  --xm-faint: #a3b7e2;
+  --xm-mark: #ffb54f;
+  --xm-on-mark: #1c1836;
+  --xm-ring: #ffe0ab;
+  --xm-halo: #1c1836;
+  --xm-share: 50%;
+}
+
+/* Mood: evening, rose walls. */
+:root[data-hub-theme="xmas"][data-when="evening"],
+:root[data-hub-theme="xmas"][data-when="evening"] .hub-page [data-hub-theme-preview="xmas"] {
+  --xm-ground: #231b40;
+  --xm-edge: #231b40;
+  --xm-line: #a64c70;
+  --xm-wall: #4b2650;
+  --xm-wall-2: #6f3a66;
+  --xm-text: #fff1ec;
+  --xm-soft: #f7c6cf;
+  --xm-faint: #eeaebd;
+  --xm-halo: #231b40;
+}
+
+/* Mood: morning, pale paper in the snow light. */
+:root[data-hub-theme="xmas"][data-when="morning"],
+:root[data-hub-theme="xmas"][data-when="morning"] .hub-page [data-hub-theme-preview="xmas"] {
+  --xm-ground: #d5e2f8;
+  --xm-edge: #4a4a7e;
+  --xm-line: #a4b9e2;
+  --xm-wall: #f3f7ff;
+  --xm-wall-2: #d5e2f8;
+  --xm-text: #2a2748;
+  --xm-soft: #45456f;
+  --xm-faint: #55587f;
+  --xm-mark: #98203a;
+  --xm-on-mark: #fffefa;
+  --xm-ring: #98203a;
+  --xm-halo: #fffefa;
+  --xm-share: 26%;
+}
+
+/* The shared tokens, read from the mood. */
+:root[data-hub-theme="xmas"],
+.hub-page [data-hub-theme-preview="xmas"] {
+  --hub-bg: var(--xm-ground);
+  --hub-ink: var(--xm-text);
+  --hub-muted: var(--xm-soft);
+  --hub-faint: var(--xm-faint);
+  --hub-line: var(--xm-line);
+  --hub-line-strong: var(--xm-line);
+  --hub-panel: var(--xm-wall);
+  --hub-panel-strong: var(--xm-wall);
+  --hub-accent: var(--xm-mark);
+  --hub-accent-ink: var(--xm-mark);
+  --hub-accent-contrast: var(--xm-on-mark);
+  --hub-link-hover: var(--xm-mark);
+  --hub-focus: var(--xm-ring);
+  --hub-focus-halo-color: var(--xm-halo);
+  --hub-select-bg: #ffb54f;
+  --hub-select-ink: #1c1836;
+  --hub-pool: 45 40 82;
+  --hub-pool-a: 1;
+  --hub-pool-b: 1;
+  --hub-hero-ink: var(--xm-text);
+  --hub-hero-muted: var(--xm-text);
+  --hub-title-font: "Cormorant Garamond", var(--font-thai);
+  --hub-title-weight: 400;
+  --hub-title-style: normal;
+  --hub-title-tracking: -0.03em;
+  --hub-title-fill: #ffe0ab;
+  --hub-title-solid: var(--xm-text);
+  --hub-title-glow: none;
+  --hub-text-shadow: none;
+  --hub-side-bg: var(--xm-wall);
+  --hub-side-border: var(--xm-line);
+
+  --card-radius: 0;
+  --card-body-bg: var(--xm-wall);
+  --card-border: var(--xm-line);
+  --card-border-hover: var(--xm-mark);
+  --card-shadow: 0 0 #0000;
+  --card-shadow-hover: 0 0 #0000;
+  --card-lift: -4px;
+  --card-media-bg: var(--xm-edge);
+  --card-accent-share: var(--xm-share);
+  --card-progress-track: #1c1836;
+  --card-locked-filter: none;
+  --card-seal-ink: #1c1836;
+  --card-seal-font: var(--font-thai);
+  --card-seal-text: "เร็วๆ นี้";
+
+  --resume-bg: var(--xm-wall);
+  --resume-border: var(--xm-line);
+  --resume-ink: var(--xm-text);
+  --resume-action-bg: #ffb54f;
+  --resume-action-border: transparent;
+  --resume-action-ink: #2a1738;
+
+  --chip-bg: var(--xm-wall);
+  --chip-border: transparent;
+  --chip-ink: var(--xm-text);
+  --chip-btn-border: transparent;
+  --chip-btn-hover: var(--xm-line);
+
+  --window-label-bg: var(--xm-wall);
+  --window-label-ink: var(--xm-text);
+  --window-label-border: var(--xm-wall);
+  --hit-label-bg: var(--xm-wall);
+  --hit-label-ink: var(--xm-text);
+
+  --modal-overlay: rgb(28 24 54 / 0.72);
+  --modal-blur: 0;
+  --modal-bg: var(--xm-wall);
+  --modal-border: var(--xm-line);
+  --modal-radius: 0;
+  --modal-title-font: var(--font-thai);
+  --modal-field-bg: var(--xm-wall-2);
+  --modal-danger: #ff9aa2;
+
+  --footer-ink: var(--xm-soft);
+  --footer-line: var(--xm-line);
+  --footer-pool: 45 40 82;
+  --footer-pool-a: 1;
+}
+
+:root[data-hub-theme="xmas"][data-when="evening"],
+:root[data-hub-theme="xmas"][data-when="evening"] .hub-page [data-hub-theme-preview="xmas"] {
+  --hub-pool: 75 38 80;
+  --footer-pool: 75 38 80;
+}
+
+:root[data-hub-theme="xmas"][data-when="morning"],
+:root[data-hub-theme="xmas"][data-when="morning"] .hub-page [data-hub-theme-preview="xmas"] {
+  --hub-pool: 243 247 255;
+  --footer-pool: 243 247 255;
+  --modal-danger: #98203a;
+}
+
+/* The step, the drawings, no glide between states. */
+:root[data-hub-theme="xmas"] {
+  --xm-s: 4px;
+  --xm-t: 4px;
+  --xm-title: @@title@@;
+  --xm-snow-l: @@snow_l@@;
+  --xm-snow-m: @@snow_m@@;
+  --xm-snow-r: @@snow_r@@;
+  --xm-gift: @@gift@@;
+  --hub-dur: 0s;
+  color-scheme: dark;
+}
+
+:root[data-hub-theme="xmas"][data-when="morning"] {
+  color-scheme: light;
+}
+
+/* The scene windows of the other themes are closed here: no height, and only the mid one keeps a line for its heading. */
+:root[data-hub-theme="xmas"] .hub-page {
+  --hub-stage-h: 24px;
+  --hub-mid-h: 52px;
+  --hub-ground-h: 96px;
+  --stage-hit-x: 0;
+  --stage-hit-y: 0;
+  --stage-hit-w: 0;
+  --stage-hit-h: 0;
+  --mid-hit-x: 0;
+  --mid-hit-y: 0;
+  --mid-hit-w: 0;
+  --mid-hit-h: 0;
+}
+
+:root[data-hub-theme="xmas"] :is(.hub-guide, .hub-perch) {
+  visibility: hidden;
+}
+
+@media (max-width: 780px) {
+  :root[data-hub-theme="xmas"] {
+    --xm-s: 3px;
+    --xm-t: 3px;
+  }
+
+  :root[data-hub-theme="xmas"] .hub-page {
+    --hub-ground-h: 80px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  :root[data-hub-theme="xmas"] {
+    --xm-t: 2px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-hub-theme="xmas"] {
+    --xm-s: 3px;
+    --xm-t: 3px;
+  }
+}
+
+/* Hero. The name is drawn over the real heading, which stays in place for readers and selection. */
+:root[data-hub-theme="xmas"] :is(.hub-hero, .hub-footer-row)::before {
+  background: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-title-group h1 {
+  background: none;
+  color: transparent;
+  filter: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-title-group::after {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--xm-t));
+  width: calc(109 * var(--xm-t));
+  height: calc(14 * var(--xm-t));
+  content: "";
+  background: var(--xm-title) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* The place and the hour: one strip behind both spans, let out past the clipped box. */
+:root[data-hub-theme="xmas"] .hub-kicker {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+
+:root[data-hub-theme="xmas"] .hub-kicker span {
+  background: rgb(var(--hub-pool) / var(--hub-pool-a));
+  box-shadow: 0 -2px rgb(var(--hub-pool)), 0 2px rgb(var(--hub-pool)), -6px 0 rgb(var(--hub-pool));
+}
+
+:root[data-hub-theme="xmas"] .hub-kicker [data-hub-clock] {
+  box-shadow: 0 -2px rgb(var(--hub-pool)), 0 2px rgb(var(--hub-pool)), 5px 0 rgb(var(--hub-pool)), 6px 0 rgb(var(--hub-pool)), 6px 0 rgb(var(--hub-pool));
+}
+
+/* The side note repeats the tagline; here it stays for screen readers and leaves the picture free. */
+:root[data-hub-theme="xmas"] .hub-side-note {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tiles: chips, buttons, fields and options. A rim with its corners stepped away, a face, a lit and a shaded row. */
+:root[data-hub-theme="xmas"] .hub-page :is(
+  .hub-profile-widget, .hub-theme-btn, .hub-pick-btn, .hub-footer-picker, .novel-card-continue, .btn-primary,
+  .resume-card-actions a, .resume-card-actions button, .hub-picker-option, .hub-picker-versions, .modal-form-group input) {
+  --xm-rim: var(--xm-edge);
+  --xm-face: var(--xm-wall);
+  --xm-lit: var(--xm-face);
+  --xm-low: var(--xm-face);
+  border-color: transparent;
+  border-radius: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(var(--xm-lit), var(--xm-lit)), linear-gradient(var(--xm-low), var(--xm-low)), linear-gradient(var(--xm-face), var(--xm-face)),
+    linear-gradient(var(--xm-rim), var(--xm-rim)), linear-gradient(var(--xm-rim), var(--xm-rim));
+  background-position: 50% var(--xm-s), 50% calc(100% - var(--xm-s)), 50% 50%, 50% 50%, 50% 50%;
+  background-size:
+    calc(100% - 2 * var(--xm-s)) var(--xm-s), calc(100% - 2 * var(--xm-s)) var(--xm-s), calc(100% - 2 * var(--xm-s)) calc(100% - 2 * var(--xm-s)),
+    calc(100% - 2 * var(--xm-s)) 100%, 100% calc(100% - 2 * var(--xm-s));
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+
+/* Lit windows: one step down when pressed. */
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-pick-btn, .novel-card-continue, .btn-primary, .resume-card-actions a) {
+  --xm-face: #ffb54f;
+  --xm-lit: #ffe0ab;
+  --xm-low: #e58a4e;
+  color: #2a1738;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-pick-btn, .novel-card-continue, .btn-primary, .resume-card-actions a):is(:hover, :focus-visible) {
+  --xm-face: #ffe0ab;
+  --xm-lit: #fffaf0;
+  --xm-low: #ffb54f;
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-pick-btn, .novel-card-continue, .btn-primary, .resume-card-actions a):active {
+  --xm-face: #ffb54f;
+  --xm-lit: #e58a4e;
+  --xm-low: #ffb54f;
+  transform: translateY(var(--xm-s));
+}
+
+/* Dark windows: the quieter buttons. */
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-theme-btn, .hub-footer-picker, .resume-card-actions button) {
+  --xm-low: var(--xm-wall-2);
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-theme-btn, .hub-footer-picker, .resume-card-actions button):is(:hover, :focus-visible):not(:disabled) {
+  --xm-face: var(--xm-wall-2);
+  --xm-low: var(--xm-mark);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-theme-btn, .hub-footer-picker, .resume-card-actions button):active:not(:disabled) {
+  transform: translateY(var(--xm-s));
+}
+
+/* A present waits on the sill of the pick buttons. */
+:root[data-hub-theme="xmas"] .hub-pick-btn::before {
+  position: absolute;
+  right: calc(2 * var(--xm-s));
+  bottom: calc(100% - var(--xm-s));
+  width: 27px;
+  height: 27px;
+  content: "";
+  background: var(--xm-gift) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Reader's chip: a square portrait under a red cap. */
+:root[data-hub-theme="xmas"] .profile-icon {
+  border-radius: 0;
+  background: #b9cdee;
+  box-shadow: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-profile-widget::before {
+  position: absolute;
+  top: -12px;
+  left: 3px;
+  width: 33px;
+  height: 18px;
+  content: "";
+  background: @@hat@@ 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-profile-edit-btn, .hub-profile-settings-btn) {
+  border-radius: 0;
+  background:
+    linear-gradient(var(--xm-wall-2), var(--xm-wall-2)) 50% 50% / calc(100% - 2 * var(--xm-s)) 100% no-repeat border-box,
+    linear-gradient(var(--xm-wall-2), var(--xm-wall-2)) 50% 50% / 100% calc(100% - 2 * var(--xm-s)) no-repeat border-box;
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.hub-profile-edit-btn, .hub-profile-settings-btn):is(:hover, :focus-visible) {
+  background:
+    linear-gradient(#ffb54f, #ffb54f) 50% 50% / calc(100% - 2 * var(--xm-s)) 100% no-repeat border-box,
+    linear-gradient(#ffb54f, #ffb54f) 50% 50% / 100% calc(100% - 2 * var(--xm-s)) no-repeat border-box;
+  color: #2a1738;
+}
+
+/* Scene button: a small fir. */
+:root[data-hub-theme="xmas"] .hub-theme-btn > span:first-child {
+  border-color: transparent;
+  border-radius: 0;
+  background: @@tree@@ 50% 50% / 100% 100% no-repeat border-box;
+  box-shadow: none;
+}
+
+/* The season flake on this button calls readers from the other themes; here they have arrived. */
+:root[data-hub-theme="xmas"] .hub-page .hub-theme-btn::after {
+  content: none;
+}
+
+/* Panels: a line, an edge and two steps at every corner, drawn outside the box so nothing inside moves. */
+:root[data-hub-theme="xmas"] :is(.resume-card, .hub-start, .novel-card, .hub-modal-card) {
+  --xm-frame:
+    0 calc(-1 * var(--xm-s)) var(--xm-line), 0 var(--xm-s) var(--xm-line), calc(-1 * var(--xm-s)) 0 var(--xm-line), var(--xm-s) 0 var(--xm-line),
+    0 0 0 var(--xm-s) var(--xm-edge),
+    0 calc(-2 * var(--xm-s)) var(--xm-edge), 0 calc(2 * var(--xm-s)) var(--xm-edge), calc(-2 * var(--xm-s)) 0 var(--xm-edge), calc(2 * var(--xm-s)) 0 var(--xm-edge);
+  border-color: var(--xm-wall);
+  border-radius: 0;
+  box-shadow: var(--xm-frame);
+}
+
+:root[data-hub-theme="xmas"] .novel-card {
+  --card-shadow-hover: var(--xm-frame);
+}
+
+/* Snow on the ledge of a panel: two ends and a stretch that repeats between them. */
+:root[data-hub-theme="xmas"] :is(.resume-card, .hub-start, .novel-card-wrapper)::before {
+  position: absolute;
+  top: calc(-7 * var(--xm-s));
+  right: calc(-3 * var(--xm-s));
+  left: calc(-3 * var(--xm-s));
+  z-index: 1;
+  height: calc(10 * var(--xm-s));
+  padding: 0 calc(8 * var(--xm-s));
+  content: "";
+  background:
+    var(--xm-snow-l) 0 0 / calc(9 * var(--xm-s)) 100% no-repeat border-box,
+    var(--xm-snow-r) 100% 0 / calc(9 * var(--xm-s)) 100% no-repeat border-box,
+    var(--xm-snow-m) var(--xm-drift, 0) 0 / calc(96 * var(--xm-s)) 100% repeat-x content-box;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper:nth-child(2n) {
+  --xm-drift: calc(-20 * var(--xm-s));
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper:nth-child(3n) {
+  --xm-drift: calc(-37 * var(--xm-s));
+}
+
+/* Signs: the lines and headings that hang on the picture. */
+:root[data-hub-theme="xmas"] :is(.hub-title-group p, .hub-library-head h2, .hub-window-label) {
+  border-radius: 0;
+  background: rgb(var(--hub-pool) / var(--hub-pool-a));
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] :is(.hub-title-group p, .hub-library-head h2) {
+  box-shadow:
+    0 0 0 6px var(--xm-wall),
+    0 calc(-1 * var(--xm-s)) 0 6px var(--xm-edge), 0 var(--xm-s) 0 6px var(--xm-edge), calc(-1 * var(--xm-s)) 0 0 6px var(--xm-edge), var(--xm-s) 0 0 6px var(--xm-edge);
+}
+
+:root[data-hub-theme="xmas"] .hub-window-label {
+  box-shadow: 0 calc(-1 * var(--xm-s)) var(--xm-edge), 0 var(--xm-s) var(--xm-edge), calc(-1 * var(--xm-s)) 0 var(--xm-edge), var(--xm-s) 0 var(--xm-edge);
+}
+
+:root[data-hub-theme="xmas"] .hub-library-head {
+  transform: translateY(calc(-4 * var(--xm-s)));
+}
+
+/* Shelf: every story is a save slot. The cover stays as painted; the frame lights up when it is chosen. */
+:root[data-hub-theme="xmas"] .novel-card {
+  --card-media-shade: none;
+  --card-seal-ink: #1c1836;
+}
+
+:root[data-hub-theme="xmas"] .novel-card:is(:hover, :focus-visible, :active),
+:root[data-hub-theme="xmas"] .novel-card-wrapper[data-chosen] .novel-card {
+  --xm-line: #ffb54f;
+}
+
+:root[data-hub-theme="xmas"] .novel-card.is-upcoming:hover {
+  --xm-line: var(--xm-soft);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper:has(.novel-card:is(:hover, :focus-visible):not(.is-upcoming, .is-disabled))::before {
+  transform: translateY(-4px);
+}
+
+:root[data-hub-theme="xmas"][data-hub-motion="full"] .novel-card:is(:hover, :focus-visible) .novel-card-media img {
+  animation: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card.is-disabled .novel-card-media {
+  filter: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-body {
+  background:
+    linear-gradient(var(--xm-edge), var(--xm-edge)) 0 0 / 100% var(--xm-s) no-repeat,
+    linear-gradient(var(--xm-line), var(--xm-line)) 0 var(--xm-s) / 100% var(--xm-s) no-repeat;
+}
+
+:root[data-hub-theme="xmas"] .novel-card.is-disabled .novel-card-title {
+  color: var(--xm-text);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-footer {
+  background: repeating-linear-gradient(90deg, var(--xm-line) 0 var(--xm-s), transparent 0 calc(3 * var(--xm-s))) 0 8px / 100% var(--xm-s) no-repeat;
+  color: var(--card-accent-ink);
+}
+
+:root[data-hub-theme="xmas"] .novel-card:is(:hover, :focus-visible) .novel-card-action {
+  color: var(--xm-text);
+}
+
+/* States: new is red, being read is lamp amber, finished is ice with a star, coming soon is a sealed parcel. */
+:root[data-hub-theme="xmas"] .novel-card-state {
+  --xm-chip: #c42c46;
+  background: var(--xm-chip);
+  box-shadow: 0 -2px var(--xm-chip), 0 2px var(--xm-chip), -6px 0 var(--xm-chip), 6px 0 var(--xm-chip);
+  color: #ffffff;
+}
+
+:root[data-hub-theme="xmas"] .has-progress .novel-card-state {
+  --xm-chip: #ffb54f;
+  color: #2a1738;
+}
+
+:root[data-hub-theme="xmas"] [data-card-finished] .novel-card-state {
+  --xm-chip: #7edcd9;
+  color: #1c1836;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper .novel-card:is(.is-upcoming, .is-disabled) .novel-card-body::before,
+:root[data-hub-theme="xmas"] [data-card-finished] .novel-card-body::before {
+  position: absolute;
+  top: -12px;
+  right: 22px;
+  width: 36px;
+  height: 36px;
+  content: "";
+  background: @@star@@ 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper .novel-card.is-upcoming .novel-card-body::before {
+  background-image: var(--xm-gift);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-wrapper .novel-card.is-disabled .novel-card-body::before {
+  background-image: @@lock@@;
+}
+
+/* The bar of a story being read, in eight-pixel cells. */
+:root[data-hub-theme="xmas"] .novel-card-progress {
+  box-shadow: 0 -9px var(--card-progress-track), 0 -3px var(--card-progress-track), 0 -6px var(--card-progress-track);
+}
+
+:root[data-hub-theme="xmas"] .novel-card-progress span {
+  background: #ffb54f;
+  box-shadow: 0 -3px #ffb54f, 0 -5px #ffe0ab;
+}
+
+:root[data-hub-theme="xmas"] .novel-card-progress::after {
+  position: absolute;
+  inset: -5px 0 0;
+  content: "";
+  background: repeating-linear-gradient(90deg, transparent 0 16px, var(--card-progress-track) 0 20px);
+}
+
+/* The arrow that points at a picked story. */
+:root[data-hub-theme="xmas"] .novel-card-wrapper[data-chosen]::after {
+  position: absolute;
+  bottom: calc(100% + 4 * var(--xm-s));
+  left: calc(50% - 22px);
+  z-index: 2;
+  width: 44px;
+  height: 40px;
+  content: "";
+  background: @@arrow@@ 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-hub-theme="xmas"] .upcoming-seal {
+  font-size: 0;
+  letter-spacing: 0;
+  text-shadow: none;
+  text-transform: none;
+}
+
+:root[data-hub-theme="xmas"] .upcoming-seal::before {
+  width: auto;
+  height: auto;
+  content: var(--card-seal-text) / "";
+  background: #b9cdee;
+  box-shadow:
+    0 0 0 6px #b9cdee,
+    0 -4px 0 6px #1c1836, 0 4px 0 6px #1c1836, -4px 0 0 6px #1c1836, 4px 0 0 6px #1c1836;
+  font-size: 0.95rem;
+}
+
+:root[data-hub-theme="xmas"] .upcoming-seal::after {
+  content: none;
+}
+
+/* Dialogs. */
+:root[data-hub-theme="xmas"] .hub-page .hub-modal-overlay {
+  background: var(--modal-overlay);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker {
+  background: rgb(28 24 54 / 0.35);
+}
+
+:root[data-hub-theme="xmas"] .hub-modal-card {
+  --modal-ornament: var(--xm-snow-m) 0 calc(-5 * var(--xm-s)) / calc(96 * var(--xm-s)) calc(10 * var(--xm-s)) repeat-x;
+  scrollbar-color: var(--xm-line) var(--xm-wall);
+}
+
+/* A short screen has no room between the edge and the title. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-hub-theme="xmas"] .hub-modal-card {
+    --modal-ornament: none;
+  }
+}
+
+:root[data-hub-theme="xmas"] .modal-header {
+  border-color: transparent;
+  background: linear-gradient(var(--xm-line), var(--xm-line)) 0 100% / 100% var(--xm-s) no-repeat border-box;
+}
+
+:root[data-hub-theme="xmas"] .hub-picker-foot {
+  border-color: transparent;
+  background: linear-gradient(var(--xm-line), var(--xm-line)) 0 0 / 100% var(--xm-s) no-repeat border-box, var(--xm-wall);
+}
+
+:root[data-hub-theme="xmas"] .hub-picker-motion {
+  border-color: var(--xm-line);
+}
+
+:root[data-hub-theme="xmas"] .hub-page :is(.modal-form-group input, .hub-picker-option, .hub-picker-versions) {
+  --xm-rim: var(--xm-line);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .modal-form-group input {
+  --xm-face: var(--xm-wall-2);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .modal-form-group input::placeholder {
+  color: var(--xm-soft);
+  opacity: 1;
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option:is(:hover, :has(input:checked)) {
+  --xm-face: var(--xm-wall-2);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option:has(input:checked) {
+  --xm-rim: var(--xm-mark);
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option input {
+  appearance: none;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--xm-dot, transparent), var(--xm-dot, transparent)) 50% 50% / 6px 6px no-repeat,
+    linear-gradient(var(--xm-wall), var(--xm-wall)) 50% 50% / 14px 14px no-repeat,
+    linear-gradient(var(--xm-soft), var(--xm-soft)) 50% 50% / 14px 18px no-repeat,
+    linear-gradient(var(--xm-soft), var(--xm-soft)) 50% 50% / 18px 14px no-repeat;
+}
+
+:root[data-hub-theme="xmas"] .hub-page .hub-picker-option input:checked {
+  --xm-dot: var(--xm-mark);
+}
+
+:root[data-hub-theme="xmas"] :is(
+  .hub-theme-swatch, .hub-picker-versions label, .modal-form-group button, .modal-body [data-profiles-list] > div,
+  .hub-picker-motion button > span:first-child, .hub-world-label),
+:root[data-hub-theme="xmas"] .hub-picker-motion button > span:first-child::after {
+  border-radius: 0;
+}
+
+/* The end of the page: a bank of snow with somebody on it. */
+:root[data-hub-theme="xmas"] .hub-footer::before {
+  position: absolute;
+  inset: 68px calc(50% - 50vw) 0;
+  content: "";
+  background: linear-gradient(var(--xm-edge), var(--xm-edge)) 0 0 / 100% calc(2 * var(--xm-s)) no-repeat, var(--xm-wall);
+  box-shadow: 0 2px var(--xm-wall);
+}
+
+:root[data-hub-theme="xmas"] .hub-footer::after {
+  position: absolute;
+  top: 0;
+  right: calc(50% - 50vw);
+  left: calc(50% - 50vw);
+  height: 76px;
+  content: "";
+  background:
+    @@man@@ calc(50% + min(26vw, 380px)) calc(100% - 5 * var(--xm-s)) / calc(12 * var(--xm-s)) calc(14 * var(--xm-s)) no-repeat,
+    var(--xm-snow-m) 50% 100% / calc(96 * var(--xm-s)) calc(10 * var(--xm-s)) repeat-x;
+  pointer-events: none;
+}
+
+@media (max-width: 780px) {
+  :root[data-hub-theme="xmas"] .hub-footer::before {
+    top: 52px;
+  }
+
+  :root[data-hub-theme="xmas"] .hub-footer::after {
+    height: 58px;
+  }
+}
+
+/* Swatch in the picker: a lit cabin under the moon. */
+.hub-theme-swatch[data-swatch="xmas"] {
+  background: @@swatch@@ 50% 50% / cover no-repeat border-box;
+}
+
+/* The opening. The first screen belongs to the picture: a float without width reaches from the first line of the shell to
+   the foot of the small viewport, and the overture clears it, so it ends there whatever stands above and however it wraps. */
+:root[data-hub-theme="xmas"] .hub-shell::before {
+  float: left;
+  height: calc(100svh - var(--hub-shell-pt));
+  content: "";
+}
+
+:root[data-hub-theme="xmas"] .hub-overture {
+  position: relative;
+  margin-bottom: calc(12 * var(--xm-s));
+}
+
+:root[data-hub-theme="xmas"] .hub-overture::after {
+  display: block;
+  clear: both;
+  content: "";
+}
+
+/* The tagline's sign is as wide as its words, so the sky beside it stays open. */
+:root[data-hub-theme="xmas"] .hub-title-group p {
+  width: fit-content;
+}
+
+:root[data-hub-theme="xmas"] .hub-overture::before {
+  position: absolute;
+  bottom: calc(5 * var(--xm-s));
+  left: calc(50% - 6.5 * var(--xm-s));
+  width: calc(13 * var(--xm-s));
+  height: calc(9 * var(--xm-s));
+  content: "";
+  background: @@cue@@ 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-hub-theme="xmas"][data-hub-motion="full"] .hub-overture::before {
+    animation: xm-cue 3s step-end infinite;
+  }
+}
+
+@keyframes xm-cue {
+  0% {
+    transform: translateY(0);
+  }
+
+  60% {
+    transform: translateY(var(--xm-s));
+  }
+
+  80% {
+    transform: translateY(0);
+  }
+}
+
+/* Forced colours and high contrast: the real title on a plain ground, no ornaments. */
+@media (forced-colors: active), (prefers-contrast: more) {
+  :root[data-hub-theme="xmas"] .hub-title-group h1 {
+    background: rgb(var(--hub-pool));
+    color: var(--hub-title-solid);
+  }
+
+  :root[data-hub-theme="xmas"] :is(.hub-title-group, .hub-footer, .novel-card-wrapper)::after,
+  :root[data-hub-theme="xmas"] :is(.resume-card, .hub-start, .novel-card-wrapper, .hub-profile-widget, .hub-pick-btn)::before {
+    content: none;
+  }
+}

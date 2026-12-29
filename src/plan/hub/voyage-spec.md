@@ -73,7 +73,8 @@ travels towards -z.
   texture stores light, not colour: R = moonlight, G = warm light from the water side, B = light from
   within (firefly glow through leaves; for houses, lit window glass), A = coverage. The shader tints
   and mixes the three, so one plate serves any hour, weather or accent.
-  Files: `public/assets/hub/voyage/firefly/*.avif` with `plates.json` (section 5).
+  Files: `public/assets/hub/voyage/firefly/*.avif` with `plates.json` (section 5), rendered and packed by the
+  scripts in `art-src/hub/canal/`.
 - **Water** mirrors the scene through a half-resolution mirrored pass, broken by moving normals,
   darker towards the viewer, with lantern and moon glitter.
 - **Mist** is depth fog plus slow noise sheets low over the water; it hides the far end of the canal.
@@ -200,8 +201,8 @@ centred, so it fits every window. If the scene fails, the drawn library takes it
 ### 6.5 Files
 
 `public/assets/hub/voyage/library/`: two sheets of colour with coverage, two of light, `hall.json` (places,
-sizes, flames, shelves; checked by `readHall`) and the poster. The Blender and packing scripts are not in the
-repository.
+sizes, flames, shelves; checked by `readHall`) and the poster. The Blender and packing scripts are in
+`art-src/hub/library/`.
 
 ## 7. The glass lift (`skyglass`)
 
@@ -309,8 +310,8 @@ and buttons, `tower-mobile.ts` moves the vanes; shaders are in `shaders/tower/`.
 `qa/skyglass-e2e.ts`.
 
 `public/assets/hub/voyage/skyglass/`: six pictures of clouds, seven pieces with two pictures each, `plates.json`
-(file names, sizes in metres; checked by `readPlates`) and the poster. The Blender and packing scripts are not in
-the repository. `?journey=0..1` holds a place on the page for pictures without the interface.
+(file names, sizes in metres; checked by `readPlates`) and the poster. The Blender and packing scripts are in
+`art-src/hub/skyglass/`. `?journey=0..1` holds a place on the page for pictures without the interface.
 
 ## 8. The silk of light (`constellation`)
 
@@ -411,7 +412,7 @@ Without a worker the silk still appears.
 `constellation-voyage.ts` mounts the scene, `silk-*.ts` and `shaders/silk/` hold its parts, all in
 `src/scripts/hub/voyage/`. `silk-core.test.ts` covers what needs no GPU, and
 `src/scripts/hub/qa/constellation-e2e.ts` is the reader's flow. `public/assets/hub/voyage/constellation/` holds
-`sky.avif`; the script that makes it is not in the repository.
+`sky.avif`, made by `art-src/hub/constellation/sky.py`.
 
 ## 9. The garden walk (`mothlight`)
 
@@ -510,7 +511,7 @@ graphics card, the drawn garden (v1) takes its place.
 
 - `public/assets/hub/voyage/mothlight/`: three sheets of light and three small ones of hue, `garden.json` (places
   and sizes of the plates, checked by `readGarden`), the wings, the moon and the poster. The Blender and packing
-  scripts are not in the repository.
+  scripts are in `art-src/hub/mothlight/`.
 - `src/scripts/hub/voyage/`: `mothlight-voyage.ts` (the scene), `garden-core.ts` (places, walk, eye),
   `garden-renderer.ts` with `shaders/garden/`, `garden-moths.ts`, `garden-air.ts` (glow-worms, dust, pollen),
   `garden-play.ts` (the page), `garden-night-core.ts`.
@@ -571,7 +572,7 @@ stays. `FOCUS` says which part of a picture a narrow window shows.
 ### 10.6 Files
 
 - `public/assets/hub/voyage/town/`: `common.bin` (clouds, figures), one `.bin` for each place, `stills/`. The scripts
-  that paint and pack them are not in the repository.
+  that paint and pack them are in `art-src/hub/xmas/`; `PLACES.md` there tells how to draw a new place.
 - `src/scripts/hub/voyage/town/`: `town-voyage.ts` (the scene), `tour.ts` (stays and changes), `town-core.ts`,
   `paints.ts`, `stage.ts`, `town-renderer.ts` with `shaders/town/`, `art.ts`, `stills.ts`, `places/`.
 - Checks: the unit tests beside those files, and `qa/town-e2e.ts`, which sets the reader's clock and looks at the season's

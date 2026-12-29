@@ -1,7 +1,7 @@
 /* December town: เมืองเล็กปลายธันวา, a limited winter theme. The interface is the menu of a small pixel game: stepped
    frames, snow on the ledges, lit windows for buttons. Everything is flat paint in whole steps of --xm-s; nothing blurs.
    Three moods share one set of rules: html[data-when] swaps the variables of the first three blocks and nothing else.
-   The drawings are data URIs built from small letter grids by .qa/art-src/xmas/skin/build.py. */
+   The drawings are data URIs built from small letter grids by art-src/hub/xmas/skin/build.py. */
 
 /* Mood: night (also the default), a blue town with warm windows. */
 :root[data-hub-theme="xmas"],

@@ -1,0 +1,8 @@
+#version 300 es
+precision highp float; in vec2 vUv; flat in vec4 vInfo; in vec3 vAt; flat in float vFace; uniform sampler2D uAtlas; uniform vec3 uCandle, uEye; uniform float uTime; out vec4 o;
+void main(){ int k=int(vInfo.x); float a=vInfo.y; if(k==4){ vec2 p=vUv*3.2; float far=1.; float fl=.92+.08*sin(uTime*5.+vInfo.z*40.);
+    bool round_=vInfo.w>.45; vec2 q=p; float body,rib,cap; if(round_){ float r=length(q*vec2(1.,.92)); body=smoothstep(.86,.82,r); rib=smoothstep(.36,.48,abs(fract(q.y*5.2+.12*q.x*q.x)-.5))*.8; cap=smoothstep(.0,.03,.24-abs(q.x))*smoothstep(.03,.0,abs(abs(q.y)-.86)-.06); }
+    else { vec2 d=abs(q)-vec2(.52,.80); body=smoothstep(.03,.0,max(d.x,d.y)); rib=max(smoothstep(.05,.02,abs(abs(q.x)-.49)),max(smoothstep(.03,.012,abs(q.x)),smoothstep(.03,.012,abs(abs(q.y)-.27)))); cap=smoothstep(.03,.0,max(abs(q.x)-.58,abs(abs(q.y)-.80)-.045)); }
+    float heat=exp(-dot(q-vec2(0.,-.18),q-vec2(0.,-.18))*1.25); vec3 paper=mix(vec3(.93,.34,.12),vec3(1.,.82,.50),heat)*fl; paper*=1.-.42*rib; vec3 c=mix(paper,vec3(.10,.045,.03),cap); float al=max(body,cap); float g=exp(-dot(p,p)*.62)*.42*fl*smoothstep(3.2,1.6,length(p)); vec3 gl=vec3(1.,.55,.24)*g; o=vec4(c*al+gl*(1.-al),al)*a; return; }
+  float cell=k==0?0.:k==2?1.:2.; vec2 uv=vec2((cell+.5+vUv.x*.48)/4.,.5-vUv.y*.48); vec4 c=texture(uAtlas,uv,-.3); if(k==3){ float r=length(vUv); c=vec4(1.)*smoothstep(1.,.15,r)*.9; }
+  vec3 air=k==3?vec3(.80,.90,1.10):k==2?vec3(1.,.80,.62):vec3(1.05,.97,.92); float side=.72+.28*vFace; vec3 d=uCandle-vAt; vec3 warm=vec3(1.,.70,.40)*.55/(dot(d,d)+.45); o=vec4(c.rgb*(air*side+warm),c.a)*a; }

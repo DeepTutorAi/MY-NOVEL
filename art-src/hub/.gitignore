@@ -1,0 +1,15 @@
+# What the scripts make. Only the sources are kept; the finished pictures are in public/assets/hub/voyage.
+__pycache__/
+out/
+pack/
+peek/
+plates/
+raw/
+shots/
+tex/
+wip/
+constellation/sky*
+!constellation/sky.py
+fusuma/fusuma.css
+xmas/people/contact.png
+xmas/people/walks.gif
